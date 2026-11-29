@@ -5,7 +5,7 @@ import { loadTheme } from "./systems/theme.js";
 import { loadMenu } from "./screens/menu.js";
 import { openLoginModal } from "./screens/access.js";
 import { checkSession, getSession } from "./systems/auth.js";
-import { getRoute } from "./systems/router.js";
+import { getRoute } from "./systems/router.js?v=2";
 import { loadModes } from "./screens/modes.js";
 import { loadClassic } from "./screens/classic.js";
 import { loadVersus } from "./screens/versus.js";
@@ -28,6 +28,10 @@ await language.loadLanguage(language.getSavedLanguage?.() ?? "pt-BR");
 
 await checkSession();
 await openSavedScreen();
+
+window.addEventListener("hashchange", () => {
+    if (getRoute()?.name === "reset-password") void openSavedScreen();
+});
 
 // Reabre a tela gravada no endereço (ver systems/router.js); sem tela válida, abre o menu.
 async function openSavedScreen() {

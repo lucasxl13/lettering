@@ -13,7 +13,7 @@ export function setRoute(name, params = {}) {
 }
 
 export function getRoute() {
-    const match = window.location.hash.match(/^#\/([a-z]+)(?:\?(.*))?$/);
+    const match = window.location.hash.match(/^#\/([a-z]+(?:-[a-z]+)*)(?:\?(.*))?$/);
     if (!match) return null;
     return { name: match[1], params: Object.fromEntries(new URLSearchParams(match[2] ?? "")) };
 }
