@@ -3,7 +3,7 @@ const APP_SHELL = [
     "./", "./index.html", "./manifest.webmanifest",
     "./style/index.css", "./style/access.css", "./style/menu.css", "./style/credits.css", "./style/modes.css",
     "./style/classic.css", "./style/flashcards.css", "./style/versus.css", "./style/tour-guide.css",
-    "./script/main.js?v=2", "./script/systems/router.js?v=2",
+    "./script/main.js?v=3", "./script/systems/router.js?v=3",
     "./script/systems/loading.js", "./script/systems/tour-guide.js",
     "./script/screens/credits.js", "./script/systems/poster-theme.js",
     "./script/systems/credits-layout.js",

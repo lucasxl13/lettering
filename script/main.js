@@ -5,7 +5,7 @@ import { loadTheme } from "./systems/theme.js";
 import { loadMenu } from "./screens/menu.js";
 import { openLoginModal } from "./screens/access.js";
 import { checkSession, getSession } from "./systems/auth.js";
-import { getRoute } from "./systems/router.js?v=2";
+import { getRoute } from "./systems/router.js?v=3";
 import { loadModes } from "./screens/modes.js";
 import { loadClassic } from "./screens/classic.js";
 import { loadVersus } from "./screens/versus.js";
