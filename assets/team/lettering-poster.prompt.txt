@@ -1,0 +1,24 @@
+Generated with the built-in imagegen tool.
+Final poster for LETTERING credits: seven pixel-art collage panels, all five human avatars, both robots and one capybara.
+Original references: the six selected PNGs in C:/Users/Lucas/OneDrive/Desktop/avatares.
+The electrician and robot images were combined into an intermediate reference sheet with imagegen to fit the five-reference input limit.
+Intermediate reference: C:/Users/Lucas/.codex/generated_images/01a227ea-400e-7941-8ab6-49c1477c57d0/exec-d9b606c4-4d4b-4f2c-a2ad-de2b1e8e9f2b.png.
+
+Use case: compositing / stylized-concept / game credits poster.
+Create ONE finished VERTICAL 2:3 POSTER for the original game LETTERING. It should have the energetic multi-panel ensemble COLLAGE composition and tropical sunset visual atmosphere associated with GTA VI / Grand Theft Auto cover art, but depict ONLY this original LETTERING cast in authentic PIXEL ART.
+INPUT REFERENCES:
+1: glasses-wearing young man with short curly black hair, white collared shirt and chin goatee, raising the hood of his silver Mexican New Fiesta.
+2: smiling brown-haired young man with moustache and chin beard, wearing white/gold papal vestments and mitre, holding a golden chalice at a Mass altar.
+3: smiling long dark-brown-haired woman with bangs INSIDE the cockpit of her olive-green WWII single-engine propeller airplane, seen from outside.
+4: buzz-cut young man in a gray T-shirt doing a motorcycle wheelie IN SIDE VIEW, rear plate scraping the road and producing sparks.
+5: a CONTACT SHEET containing TWO SEPARATE SCENES that must become TWO DIFFERENT PANELS in the poster:
+   LEFT HALF: bearded dark-haired ELECTRICIAN in gray uniform with bright green reflective bands and white hard hat, in a white work bucket repairing a STREETLIGHT.
+   RIGHT HALF: BOTH FIGHTING ROBOTS together: orange/copper Claude robot with orange starburst-logo face, and ivory/gray/teal OpenAI robot with white six-loop OpenAI-knot-logo face, fists colliding in sparks.
+ADDITIONAL ORIGINAL SUBJECT: one warm-brown CAPYBARA, natural rounded chunky body, small round ears, broad blunt muzzle and calm friendly expression. Make it unmistakably a capybara, not a bear, pig, hamster or dog. It gets its OWN substantial panel and must be prominent, not hidden.
+LAYOUT:
+SEVEN substantial illustrated comic-style STORY PANELS, interlocking with thick DARK NAVY/BLACK diagonal separators and dynamic crops. Five human characters each appear ONCE, each in their own narrative panel. Both robots appear together in ONE duel panel. One capybara appears in ONE animal panel. ALL SEVEN reference characters (5 humans + 2 robots) PLUS the capybara must be included, with no missing or duplicated people. Preserve the recognizable faces, hair, outfits, vehicle/equipment and signature action of each supplied avatar. Artistically recompose them as one cohesive cover instead of showing a plain grid of square pictures.
+Place the title "LETTERING" extremely prominently across the CENTER on a clean dark backing integrated with the collage, without obscuring any faces. Spell exactly L E T T E R I N G. Heavy white block / urban arcade letters with thick black outline and dimensional pixel shadow, highly readable even as a small in-game credits image. This is the ONLY readable text. No GTA words, no Roman numeral, no Rockstar logo, no names, slogans or credits list.
+DESIGN:
+Premium game-cover energy, strong diagonals, large expressive character portraits mixed with vehicles/action, carefully balanced panel sizes. Tropical-night / sunset palette: deep navy, purple, coral pink, amber and restrained teal; a few simple palm-tree silhouettes and distant city shapes can unite the backgrounds. Keep original costume colors and both face logos accurate and readable. Capybara should feel like the friendly Lettering mascot, peacefully sitting in its own colorful panel. All subjects distinct and easy to find.
+STYLE:
+Keep it markedly PIXELATED like the supplied avatars, not a smooth GTA painting. Consistent large square pixels, crisp stepped black outlines, chunky hand-placed pixel clusters, restricted harmonious color ramps and flat blocky highlights/shadows across ALL panels, logo and typography. High-quality 16-bit pixel-art key art with a coarse logical portrait grid around 192x288 enlarged nearest-neighbor. High-resolution vertical 2:3 output with clean poster margins. No photorealism, airbrushing, smooth gradients, antialiasing, blur, 3D, vector-polished shapes, added weapons, extra people, watermark or external frame.

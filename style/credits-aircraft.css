@@ -1,0 +1,137 @@
+.credits-overlay .credits-aircraft-scene {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: none;
+    overflow: hidden;
+    pointer-events: none;
+    /* Cover the complete original aircraft panel before adding a moving sprite. */
+    clip-path: polygon(71.3% 0, 100% 0, 100% 38.79%, 61.7% 38.79%);
+    background-color: var(--background);
+    background-image:
+        radial-gradient(ellipse at 84% 23%, rgba(var(--primary-rgb), .13), transparent 32%),
+        linear-gradient(rgba(var(--primary-rgb), .22) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(var(--primary-rgb), .22) 1px, transparent 1px);
+    background-size: 100% 100%, 3.8vw 4.7vh, 3.8vw 4.7vh;
+    background-position: 0 0;
+}
+
+/* Unsupported clipping keeps the original poster instead of covering other art. */
+@supports (clip-path: polygon(0 0, 100% 0, 100% 100%)) {
+    .credits-overlay.is-aircraft-ready .credits-aircraft-scene { display: block; }
+}
+
+.credits-overlay .credits-aircraft-float {
+    --aircraft-hub-x: 91%;
+    --aircraft-hub-y: 52%;
+    --aircraft-propeller-width: 12.5%;
+    --aircraft-propeller-height: 55%;
+    --aircraft-max-width: 60vh;
+    position: absolute;
+    left: 62%;
+    top: 1%;
+    width: 38%;
+    height: 40%;
+    display: grid;
+    place-items: center;
+    animation: credits-aircraft-float 3.8s ease-in-out infinite;
+}
+
+.credits-overlay .credits-aircraft-body {
+    /* This box has the actual image aspect ratio. Hub percentages therefore
+       follow image pixels, never the letterboxing of the outer fit rectangle. */
+    position: relative;
+    width: min(100%, var(--aircraft-max-width));
+    aspect-ratio: 3 / 2;
+}
+
+.credits-overlay .credits-aircraft-sprite {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center;
+    image-rendering: pixelated;
+}
+
+.credits-overlay .credits-aircraft-propeller {
+    position: absolute;
+    left: var(--aircraft-hub-x);
+    top: var(--aircraft-hub-y);
+    width: var(--aircraft-propeller-width);
+    height: var(--aircraft-propeller-height);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+.credits-overlay .credits-aircraft-propeller > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.credits-overlay .credits-aircraft-rotor {
+    /* Rotate inside SVG coordinates; preserveAspectRatio=none keeps the disc
+       elliptical at every angle, as seen from the side of a right-facing nose. */
+    transform-origin: 50px 50px;
+    animation: credits-aircraft-propeller .19s linear infinite;
+}
+
+.credits-overlay .credits-aircraft-frame {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke: var(--primary-color);
+    stroke-width: 4px;
+    stroke-linejoin: miter;
+}
+
+.credits-overlay .credits-aircraft-frame polyline { vector-effect: non-scaling-stroke; }
+.credits-overlay .credits-aircraft-frame-portrait { display: none; }
+
+/* Existing caption labels stay in their own static layer above the aircraft. */
+.credits-overlay.is-aircraft-ready .credits-name-bianca > span { animation: none; }
+
+.credits-overlay.is-paused .credits-aircraft-float,
+.credits-overlay.is-paused .credits-aircraft-rotor { animation-play-state: paused; }
+
+@keyframes credits-aircraft-float {
+    0%, 100% { transform: translateY(-6px); }
+    50% { transform: translateY(6px); }
+}
+
+@keyframes credits-aircraft-propeller {
+    to { transform: rotate(360deg); }
+}
+
+@media (max-aspect-ratio: 1/1) {
+    .credits-overlay .credits-aircraft-scene {
+        clip-path: polygon(0 25%, 49.6% 32.8%, 57.3% 34.25%, 54.4% 41.9%, 57.2% 42.6%, 57.2% 46%, 52.2% 46.3%, 46.5% 56.1%, 0 56.1%);
+        background-image:
+            radial-gradient(ellipse at 24% 42%, rgba(var(--primary-rgb), .13), transparent 28%),
+            linear-gradient(rgba(var(--primary-rgb), .22) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(var(--primary-rgb), .22) 1px, transparent 1px);
+        background-size: 100% 100%, 5vw 3.1vh, 5vw 3.1vh;
+    }
+    .credits-overlay .credits-aircraft-float {
+        --aircraft-max-width: 40.5vh;
+        left: -4%;
+        top: 30%;
+        width: 58%;
+        height: 27%;
+    }
+    .credits-overlay .credits-aircraft-frame-landscape { display: none; }
+    .credits-overlay .credits-aircraft-frame-portrait { display: block; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* No masking or duplicate aircraft: simply show the untouched original art. */
+    .credits-overlay.is-aircraft-ready .credits-aircraft-scene { display: none; }
+    .credits-overlay .credits-aircraft-float,
+    .credits-overlay .credits-aircraft-rotor { animation: none; }
+}

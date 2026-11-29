@@ -1,0 +1,22 @@
+Generated with the built-in imagegen tool.
+Brand-corrected poster, keeping only the diagonal collage arrangement from the first design.
+Input 1: assets/team/lettering-poster.png (original ensemble poster).
+Input 2: live screenshot of the actual Lettering menu title at http://127.0.0.1:5500/, rendered by script/screens/menu.js and style/menu.css.
+Verified default game palette: #260000, #3a0505, #ff2020, #a00000, #ffffff, #d8baba.
+
+EDIT THE EXISTING POSTER (image 1) using the ACTUAL LETTERING MENU LOGO shown in image 2. This is a targeted BRANDING CORRECTION, not a new cast or composition.
+Keep the existing vertical 2:3 multi-panel COLLAGE arrangement, all FIVE human characters, both robot characters, the capybara, their recognizable faces, costumes, vehicles, props and actions, and the crisp chunky pixel-art style. Preserve the seven panels and bold diagonal dividers. The ONLY inspiration retained from GTA is the panel-montage layout.
+CORRECT THE COLORS TO THE LETTERING GAME:
+Use the real default Lettering palette for ALL backgrounds, visual effects, dividers and graphic design:
+- deep near-black burgundy #260000 as dominant background;
+- dark wine surface #3a0505;
+- saturated vivid RED #ff2020 as the main accent and border glow;
+- deeper RED #a00000 for secondary accents;
+- WHITE #ffffff for title letters and clean highlights;
+- subdued rosy gray #d8baba for minor details.
+Remove the purple/lavender/magenta/coral/orange sunset color scheme, tropical sunsets, big sunset sun and GTA palm-tree/sunset branding. Replace those backgrounds with dark burgundy/black game atmospheres, subtle RED grid lines and restrained red arcade glow resembling Lettering's game menu. No Miami/Vice City look. Keep skin, capybara fur, gold papal details, green airplane and electrician's green bands, silver car and robot identities in their natural source colors; this is not a flat monochrome red wash over the characters.
+MOST IMPORTANT: REPLACE THE CURRENT GIANT GTA-LIKE LETTERING TYPOGRAPHY WITH THE REAL LETTERING LOGO FROM IMAGE 2.
+Faithfully reproduce/preserve image 2's exact design: ONE HORIZONTAL ROW OF NINE SEPARATE RED ROUNDED-SQUARE LETTER TILES, one WHITE clean sans-serif capital in each tile, spelling L E T T E R I N G. Same tile proportions, consistent gaps, subtle red rim/glow, dark burgundy backing and clean upright lettering. The tiles themselves are the logo. Do not use the old large italic white word, a GTA font, black-outlined slab letters, Roman numerals, a new logo, a single joined red plaque, or an extra L app icon. The nine red tiles should span most of the poster width through the central band, with safe margins, and remain very legible. Use image 2 as an actual logo reference, not just color inspiration.
+No other readable text. Do not add names, slogans, credits lists or labels.
+Keep the capybara prominent in its bottom panel and both Claude/OpenAI logo-faces recognizable. Preserve the WWII airplane cockpit geometry, motorcycle wheelie and plate sparks, Fiesta hood, Mass altar, and electrician's bucket/streetlight.
+Maintain authentic visibly pixelated 16-bit illustration with chunky pixel clusters and stepped contours in all illustrated panels. The logo should match its original game-menu appearance. No photographic rendering, smooth painted GTA-style art, blur, 3D, extra people or watermark.

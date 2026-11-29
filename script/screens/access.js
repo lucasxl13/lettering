@@ -18,17 +18,17 @@ export function openLoginModal(onLoginSuccess) {
 
             <form class="login-form" id="login-form">
                 <label class="register-only hidden">
-                    <input type="text" id="register-username" autocomplete="username" minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+" placeholder="${t("username")}" aria-label="${t("username")}">
+                    <input type="text" id="register-username" name="username" autocomplete="username" minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+" disabled placeholder="${t("username")}" aria-label="${t("username")}">
                     <small class="field-feedback" id="username-availability" aria-live="polite"></small>
                 </label>
 
                 <label>
-                    <input type="email" id="login-email" autocomplete="email" required placeholder="${t("email")}" aria-label="${t("email")}">
+                    <input type="email" id="login-email" name="email" autocomplete="email" required placeholder="${t("email")}" aria-label="${t("email")}">
                     <small class="field-feedback" id="email-availability" aria-live="polite"></small>
                 </label>
 
                 <label>
-                    <input type="password" id="login-password" autocomplete="current-password" required placeholder="${t("password")}" aria-label="${t("password")}">
+                    <input type="password" id="login-password" name="password" autocomplete="current-password" required placeholder="${t("password")}" aria-label="${t("password")}">
                     <small class="field-feedback" id="password-status" aria-live="polite"></small>
                 </label>
 
@@ -47,7 +47,7 @@ export function openLoginModal(onLoginSuccess) {
             </button>
             <form class="login-form hidden" id="password-recovery-form">
                 <label>
-                    <input type="email" id="password-recovery-email" autocomplete="email" required
+                    <input type="email" id="password-recovery-email" name="email" autocomplete="email" required disabled
                         maxlength="255" placeholder="${t("email")}" aria-label="${t("email")}">
                 </label>
                 <button class="menu_button" type="submit">${t("password_recovery_send")}</button>
@@ -102,6 +102,7 @@ export function openLoginModal(onLoginSuccess) {
             element.classList.toggle("hidden", !isRegisterMode);
         });
         usernameInput.required = isRegisterMode;
+        usernameInput.disabled = !isRegisterMode;
         passwordInput.minLength = isRegisterMode ? 8 : 1;
         passwordInput.autocomplete = isRegisterMode ? "new-password" : "current-password";
         title.textContent = t(isRegisterMode ? "register" : "login");
@@ -154,6 +155,9 @@ export function openLoginModal(onLoginSuccess) {
         accessSwitch.classList.toggle("hidden", show);
         forgotPasswordButton.classList.toggle("hidden", show);
         recoveryForm.classList.toggle("hidden", !show);
+        loginForm.querySelectorAll("input, button").forEach(control => { control.disabled = show; });
+        usernameInput.disabled = show || !isRegisterMode;
+        recoveryForm.querySelectorAll("input, button").forEach(control => { control.disabled = !show; });
         if (show) {
             passwordInput.value = "";
             recoveryEmail.focus();

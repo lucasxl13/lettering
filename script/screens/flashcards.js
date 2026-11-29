@@ -49,6 +49,10 @@ export async function loadFlashcards(onBack, initialView = "decks", initialDeckI
     let activeCardId = null;
     let studySession = null;
     let shopPreview = null;
+    let shopScrollTop = 0;
+    let notice = "";
+    const importedShopDecks = new Map();
+    const isShopDeckImported = id => decks.some(deck => deck.id === importedShopDecks.get(id));
     let pendingReview = null;
     let busy = false;
     let revealed = false;
@@ -93,7 +97,16 @@ export async function loadFlashcards(onBack, initialView = "decks", initialDeckI
             && !await commit({ action: "finishSession", id: studySession.id })) return;
         onBack();
     }
-    function render() {
+    function getScrollContainer() {
+        return app.querySelector(".fc-shop-grid, .fc-shop-preview, .fc-decks")
+            ?? app.querySelector(".fc-content")
+            ?? app.querySelector(".fc-screen");
+    }
+    function render({ preserveScroll = false } = {}) {
+        const previousScroller = getScrollContainer();
+        const scrollTop = preserveScroll ? previousScroller?.scrollTop ?? 0 : 0;
+        const wasAtBottom = preserveScroll && previousScroller
+            && previousScroller.scrollTop + previousScroller.clientHeight >= previousScroller.scrollHeight - 2;
         const deck = currentDeck();
         const deckView = (view === "edit" || view === "study") && deck;
         setRoute("flashcards", {
@@ -146,9 +159,9 @@ export async function loadFlashcards(onBack, initialView = "decks", initialDeckI
         } else if (view === "shop") {
             if (shopPreview) {
                 content = `<div class="fc-heading"><div><span class="fc-section-kicker">${t("fc_shop")}</span><h2>${escape(shopPreview.name)}</h2><p>${t("fc_by")} ${escape(shopPreview.owner)} · ${shopPreview.cardCount} ${t("fc_cards")}</p></div>${button("shop-list", `← ${t("back")}`)}</div>
-                    <section class="fc-panel fc-shop-preview"><div class="fc-shop-social"><span>♥ ${shopPreview.likes}</span>${shopPreview.ownerId === owner ? `<span class="fc-owner-badge">${t("fc_your_deck")}</span>` : button("toggle-like", `${shopPreview.likedByUser ? "♥" : "♡"} ${t(shopPreview.likedByUser ? "fc_liked" : "fc_like")}`, `data-id="${escape(shopPreview.id)}"`)}</div>
+                    <section class="fc-panel fc-shop-preview" tabindex="0" aria-label="${escape(shopPreview.name)}"><div class="fc-shop-social"><span>♥ ${shopPreview.likes}</span>${shopPreview.ownerId === owner ? `<span class="fc-owner-badge">${t("fc_your_deck")}</span>` : button("toggle-like", `${shopPreview.likedByUser ? "♥" : "♡"} ${t(shopPreview.likedByUser ? "fc_liked" : "fc_like")}`, `data-id="${escape(shopPreview.id)}"`)}</div>
                     <ul>${shopPreview.cards.map(card => `<li><strong>${escape(card.word)}</strong><span>${escape(card.translation)}</span></li>`).join("")}</ul>
-                    ${shopPreview.ownerId === owner ? "" : button("import-shop-deck", `↓ ${t("fc_add_to_my_decks")}`, `data-id="${escape(shopPreview.id)}" class="fc-primary"`)}</section>`;
+                    ${shopPreview.ownerId === owner ? "" : button("import-shop-deck", t(isShopDeckImported(shopPreview.id) ? "fc_added_to_my_decks" : "fc_add_to_my_decks"), `data-id="${escape(shopPreview.id)}" class="fc-primary" ${isShopDeckImported(shopPreview.id) ? "disabled" : ""}`)}</section>`;
             } else {
                 content = `<div class="fc-shop-hero"><div><span class="fc-section-kicker">${t("fc_community")}</span><h2>${t("fc_shop")}</h2><p>${t("fc_shop_hint")}</p></div><span class="fc-shop-mark" aria-hidden="true">◇</span></div>
                     ${shopLoadFailed ? `<section class="fc-empty"><p>${t("fc_shop_error")}</p>${button("refresh-shop", t("fc_retry"), 'class="fc-primary"')}</section>` : `<div class="fc-shop-grid">${shopDecks.map(item => `<article class="fc-panel fc-shop-card"><div class="fc-deck-top"><span class="fc-section-kicker">${t("fc_by")} ${escape(item.owner)}</span><span class="fc-like-count">♥ ${item.likes}</span></div><h3>${escape(item.name)}</h3><p>${item.cardCount} ${t("fc_cards")}</p><div class="fc-actions">${button("open-shop-deck", t("fc_view_deck"), `data-id="${escape(item.id)}" class="fc-primary"`)}${item.ownerId === owner ? `<span class="fc-owner-badge">${t("fc_your_deck")}</span>` : button("toggle-like", item.likedByUser ? "♥" : "♡", `data-id="${escape(item.id)}" aria-label="${t(item.likedByUser ? "fc_unlike" : "fc_like")}" class="fc-like-button ${item.likedByUser ? "liked" : ""}"`)}</div></article>`).join("") || `<section class="fc-empty fc-shop-empty"><div class="fc-empty-icon">◇</div><h3>${t("fc_shop_empty")}</h3><p>${t("fc_shop_empty_hint")}</p></section>`}</div>`}`;
@@ -166,7 +179,14 @@ export async function loadFlashcards(onBack, initialView = "decks", initialDeckI
         const isStandaloneEntry = view === standaloneEntryView;
         app.innerHTML = `<main class="fc-screen"><button class="screen-tour-button" id="flashcards-tour-button" type="button">${t("help")}</button><header class="fc-header">${button("back", "←", `aria-label="${t("back")}"`)}<h1>${t("flashcards_mode")}</h1><span class="fc-header-spacer" aria-hidden="true"></span></header>
             ${inDeck || isStandaloneEntry || view === "shop" ? "" : `<nav class="fc-tabs fc-main-tabs" aria-label="${t("flashcards_mode")}">${[["decks", "▦", "my_decks"], ["create", "+", "fc_create"]].map(([tab, icon, key]) => button(tab, `<span aria-hidden="true">${icon}</span>${t(key)}`, `aria-current="${view === tab ? "page" : "false"}"`)).join("")}</nav>`}
-            <div class="fc-error" role="alert"></div><section class="fc-content fc-view-${view}" aria-label="${t("flashcards_mode")}">${content}</section></main>`;
+            <div class="fc-error" role="alert"></div><div class="fc-notice" role="status"></div><section class="fc-content fc-view-${view}" aria-label="${t("flashcards_mode")}">${content}</section></main>`;
+        app.querySelector(".fc-notice").textContent = notice;
+        const scroller = getScrollContainer();
+        scroller.scrollTop = wasAtBottom ? scroller.scrollHeight : scrollTop;
+        scroller.tabIndex = 0;
+        scroller.setAttribute("role", "region");
+        scroller.setAttribute("aria-label", view === "shop" ? shopPreview?.name ?? t("fc_shop")
+            : view === "decks" ? t("my_decks") : t("flashcards_mode"));
         app.querySelectorAll("[data-action]").forEach(element => element.addEventListener("click", () => action(element.dataset).catch(() => error(t("fc_save_error")))));
         app.querySelector("#flashcards-tour-button")?.addEventListener("click", () => startTour("flashcards"));
         if (view === "decks") maybeStartTour({ scope: "flashcards", delay: 520 });
@@ -175,7 +195,12 @@ export async function loadFlashcards(onBack, initialView = "decks", initialDeckI
             const name = event.target.elements.name.value.trim();
             if (!name) return error(t("fc_required"));
             const id = crypto.randomUUID();
-            if (await commit({ action: "createDeck", id, name })) { selectedId = id; deckTab = "add"; editingId = null; cardPage = 0; drafts.delete("deck-name"); view = "edit"; render(); }
+            if (await commit({ action: "createDeck", id, name })) {
+                selectedId = null; editingId = null; drafts.delete("deck-name"); view = "decks";
+                deckPage = Math.max(0, Math.ceil(decks.length / deckPageSize()) - 1);
+                notice = t("fc_deck_created");
+                render();
+            }
         });
         app.querySelector("#fc-rename")?.addEventListener("submit", async event => {
             event.preventDefault();
@@ -205,6 +230,8 @@ export async function loadFlashcards(onBack, initialView = "decks", initialDeckI
     }
     async function action({ action, id, rating, tab }) {
         if (busy) return;
+        notice = "";
+        app.querySelector(".fc-notice").textContent = "";
         if (action === "finish-study") return finishStudy();
         const form = app.querySelector("#fc-card-form");
         if (form) drafts.set(draftKey(), { word: form.elements.word.value, translation: form.elements.translation.value });
@@ -216,7 +243,7 @@ export async function loadFlashcards(onBack, initialView = "decks", initialDeckI
         if (action === "card-previous") cardPage -= 1;
         if (action === "card-next") cardPage += 1;
         if (action === "open-shop") {
-            shopPreview = null; view = "shop";
+            shopPreview = null; shopScrollTop = 0; view = "shop";
             try { shopDecks = await getFlashcardShop(); shopLoadFailed = false; }
             catch { shopLoadFailed = true; }
         }
@@ -237,6 +264,7 @@ export async function loadFlashcards(onBack, initialView = "decks", initialDeckI
         }
         if (action === "shop-list") { shopPreview = null; }
         if (action === "open-shop-deck") {
+            shopScrollTop = getScrollContainer().scrollTop;
             try { shopPreview = await getFlashcardShopDeck(id); }
             catch { error(t("fc_shop_error")); return; }
         }
@@ -248,9 +276,11 @@ export async function loadFlashcards(onBack, initialView = "decks", initialDeckI
             } catch { error(t("fc_shop_error")); return; }
         }
         if (action === "import-shop-deck") {
+            if (isShopDeckImported(id)) return;
             const importedId = crypto.randomUUID();
             if (!await commit({ action: "importShopDeck", id: importedId, sourceDeckId: id })) return;
-            selectedId = importedId; editingId = null; deckTab = "words"; cardPage = 0; view = "edit";
+            importedShopDecks.set(id, importedId);
+            notice = t("fc_deck_imported");
         }
         if (action === "study") { selectedId = id; if (!await startStudy()) return; }
         if (action === "reveal") { revealed = true; playEffect("select", .45); }
@@ -280,7 +310,8 @@ export async function loadFlashcards(onBack, initialView = "decks", initialDeckI
             pendingReview = null;
             activeCardId = null; revealed = false; reviewed += 1;
         }
-        render();
+        render({ preserveScroll: ["import-shop-deck", "toggle-like"].includes(action) });
+        if (action === "shop-list") getScrollContainer().scrollTop = shopScrollTop;
         if (action === "edit-card") app.querySelector('[name="word"]').focus();
     }
     if (initialView === "study" && currentDeck()) {

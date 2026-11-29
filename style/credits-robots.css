@@ -1,0 +1,209 @@
+.credits-overlay .credits-robots-scene {
+    --robots-cycle: 2.8s;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: none;
+    overflow: hidden;
+    pointer-events: none;
+    /* This clips new actors to the panel; only the pixel-masked matte below
+       replaces scenery, so no rectangle can cut the capybara's silhouette. */
+    clip-path: polygon(72% 58%, 100% 58%, 100% 100%, 71.7% 100%, 71.7% 89%, 73.2% 84%, 73.2% 75%, 72% 72%);
+}
+
+.credits-overlay .credits-robots-matte {
+    position: absolute;
+    display: block;
+    /* Cropped RGBA pixels reconstructed from this poster's actual background;
+       no theme-colored silhouette or second grid is painted over the scenery. */
+    image-rendering: pixelated;
+}
+
+@supports (clip-path: polygon(0 0, 100% 0, 100% 100%)) {
+    .credits-overlay.is-robots-ready .credits-robots-scene { display: block; }
+}
+
+.credits-overlay .credits-robot-preload { display: none; }
+.credits-overlay.is-robots-ready .credits-sparks-robots { display: none; }
+
+.credits-overlay .credits-robots-stage {
+    position: absolute;
+    left: 72%;
+    top: 58%;
+    width: 28%;
+    height: 36%;
+    display: grid;
+    place-items: center;
+}
+
+.credits-overlay .credits-robots-arena {
+    --claude-impact-x: 61%;
+    --claude-impact-y: 47%;
+    --openai-impact-x: 36%;
+    --openai-impact-y: 47%;
+    position: relative;
+    width: min(100%, 49.68vh);
+    aspect-ratio: 1.38;
+}
+
+.credits-overlay .credits-robot {
+    position: absolute;
+    top: 0;
+    /* 0.75 / 1.38 keeps each 768x1024 frame undistorted, with 8.7% overlap. */
+    width: 54.347826%;
+    height: 100%;
+    transform-origin: 50% 88%;
+}
+
+.credits-overlay .credits-robot-claude {
+    left: 0;
+}
+
+.credits-overlay .credits-robot-openai {
+    right: 0;
+}
+
+.credits-overlay .credits-robot-sprite {
+    position: absolute;
+    inset: 0;
+    display: block;
+    background-repeat: no-repeat;
+    background-size: 200% 100%;
+    background-position: 0% 0%;
+    image-rendering: pixelated;
+}
+
+.credits-overlay .credits-robot-claude .credits-robot-sprite {
+    background-image: url("../assets/team/robot-claude-fight.png");
+}
+
+.credits-overlay .credits-robot-openai .credits-robot-sprite {
+    background-image: url("../assets/team/robot-openai-fight.png");
+}
+
+.credits-overlay .credits-robot-impact {
+    position: absolute;
+    z-index: 2;
+    width: 12%;
+    aspect-ratio: 1;
+    opacity: 0;
+    transform: translate(-50%, -50%);
+}
+
+.credits-overlay .credits-robot-impact-claude {
+    left: var(--claude-impact-x);
+    top: var(--claude-impact-y);
+}
+
+.credits-overlay .credits-robot-impact-openai {
+    left: var(--openai-impact-x);
+    top: var(--openai-impact-y);
+}
+
+.credits-overlay .credits-robot-impact-star {
+    position: absolute;
+    inset: 0;
+    background: #ffe782;
+    clip-path: polygon(44% 0, 56% 0, 56% 28%, 77% 13%, 88% 24%, 71% 43%, 100% 43%, 100% 57%, 72% 57%, 88% 78%, 77% 89%, 56% 71%, 56% 100%, 44% 100%, 44% 72%, 23% 88%, 12% 77%, 29% 56%, 0 56%, 0 44%, 28% 44%, 12% 23%, 23% 12%, 44% 29%);
+}
+
+.credits-overlay .credits-robot-impact-star::after {
+    content: "";
+    position: absolute;
+    inset: 34%;
+    background: #fffbe3;
+}
+
+.credits-overlay .credits-robot-impact > i {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 12%;
+    height: 12%;
+    background: #ffe782;
+    transform: translate(calc(var(--particle-x) * 14px), calc(var(--particle-y) * 14px));
+}
+
+.credits-overlay .credits-robot-impact > i:nth-child(odd) { background: #fffbe3; }
+.credits-overlay.is-robots-ready .credits-robot-claude { animation: credits-robot-claude-body var(--robots-cycle) ease-in-out infinite; }
+.credits-overlay.is-robots-ready .credits-robot-openai { animation: credits-robot-openai-body var(--robots-cycle) ease-in-out infinite; }
+.credits-overlay.is-robots-ready .credits-robot-claude .credits-robot-sprite { animation: credits-robot-claude-frames var(--robots-cycle) steps(1, end) infinite; }
+.credits-overlay.is-robots-ready .credits-robot-openai .credits-robot-sprite { animation: credits-robot-openai-frames var(--robots-cycle) steps(1, end) infinite; }
+.credits-overlay.is-robots-ready .credits-robot-impact-claude { animation: credits-robot-claude-impact var(--robots-cycle) steps(1, end) infinite; }
+.credits-overlay.is-robots-ready .credits-robot-impact-openai { animation: credits-robot-openai-impact var(--robots-cycle) steps(1, end) infinite; }
+.credits-overlay.is-robots-ready .credits-robot-impact-claude > i { animation: credits-robot-claude-particle var(--robots-cycle) steps(3, end) infinite; }
+.credits-overlay.is-robots-ready .credits-robot-impact-openai > i { animation: credits-robot-openai-particle var(--robots-cycle) steps(3, end) infinite; }
+
+.credits-overlay.is-paused .credits-robots-scene * { animation-play-state: paused; }
+
+@keyframes credits-robot-claude-frames {
+    0%, 17.99% { background-position: 0% 0%; }
+    18%, 25% { background-position: 100% 0%; }
+    25.01%, 100% { background-position: 0% 0%; }
+}
+
+@keyframes credits-robot-openai-frames {
+    0%, 65.99% { background-position: 0% 0%; }
+    66%, 75% { background-position: 100% 0%; }
+    75.01%, 100% { background-position: 0% 0%; }
+}
+
+@keyframes credits-robot-claude-body {
+    0%, 34%, 58%, 86%, 100% { transform: translate(0, 0) rotate(0); }
+    9%, 45% { transform: translate(0, -2px) rotate(0); }
+    14% { transform: translate(-3%, 1px) rotate(-1deg); }
+    20%, 24% { transform: translate(20%, -1px) rotate(2deg); }
+    68% { transform: translate(-3%, 0) rotate(-2deg); }
+    71%, 75% { transform: translate(-6%, 1px) rotate(-3deg); }
+}
+
+@keyframes credits-robot-openai-body {
+    0%, 12%, 37%, 56%, 85%, 100% { transform: translate(0, 0) rotate(0); }
+    7%, 46%, 94% { transform: translate(0, -2px) rotate(0); }
+    20%, 25% { transform: translate(5%, 1px) rotate(3deg); }
+    61% { transform: translate(3%, 1px) rotate(1deg); }
+    69%, 74% { transform: translate(-20%, -1px) rotate(-2deg); }
+}
+
+@keyframes credits-robot-claude-impact {
+    0%, 19.99%, 25%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(.65); }
+    20%, 21.5% { opacity: 1; transform: translate(-50%, -50%) scale(.85); }
+    21.51%, 23.5% { opacity: .95; transform: translate(-50%, -50%) scale(1.15); }
+    23.51%, 24.99% { opacity: .3; transform: translate(-50%, -50%) scale(1.35); }
+}
+
+@keyframes credits-robot-openai-impact {
+    0%, 68.99%, 75%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(.65); }
+    69%, 70.5% { opacity: 1; transform: translate(-50%, -50%) scale(.85); }
+    70.51%, 73% { opacity: .95; transform: translate(-50%, -50%) scale(1.15); }
+    73.01%, 74.99% { opacity: .3; transform: translate(-50%, -50%) scale(1.35); }
+}
+
+@keyframes credits-robot-claude-particle {
+    0%, 20%, 26%, 100% { transform: translate(0, 0); }
+    24%, 25.99% { transform: translate(calc(var(--particle-x) * 9px), calc(var(--particle-y) * 9px)); }
+}
+
+@keyframes credits-robot-openai-particle {
+    0%, 69%, 76%, 100% { transform: translate(0, 0); }
+    73%, 75.99% { transform: translate(calc(var(--particle-x) * 9px), calc(var(--particle-y) * 9px)); }
+}
+
+@media (max-aspect-ratio: 1/1) {
+    .credits-overlay .credits-robots-scene {
+        clip-path: polygon(57% 33%, 100% 29.1%, 100% 56.3%, 46.5% 56.3%);
+    }
+    .credits-overlay .credits-robots-stage {
+        left: 53%;
+        top: 32.7%;
+        width: 47%;
+        height: 22%;
+    }
+    .credits-overlay .credits-robots-arena { width: min(100%, 30.36vh); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* Reveal the original robots and their baked-in impact, without duplicates. */
+    .credits-overlay.is-robots-ready .credits-robots-scene { display: none; }
+    .credits-overlay.is-robots-ready .credits-robots-scene * { animation: none; }
+}

@@ -1,11 +1,19 @@
-const CACHE_NAME = "lettering-shell-v13";
+const CACHE_NAME = "lettering-shell-v25";
 const APP_SHELL = [
     "./", "./index.html", "./manifest.webmanifest",
     "./style/index.css", "./style/access.css", "./style/menu.css", "./style/credits.css", "./style/modes.css",
     "./style/classic.css", "./style/flashcards.css", "./style/versus.css", "./style/tour-guide.css",
     "./script/main.js", "./script/systems/loading.js", "./script/systems/tour-guide.js",
+    "./script/screens/credits.js", "./script/systems/poster-theme.js",
+    "./script/systems/credits-layout.js",
+    "./script/systems/credits-aircraft.js", "./style/credits-aircraft.css", "./assets/team/bianca-aircraft-sprite.png",
+    "./script/systems/credits-lamp.js", "./style/credits-lamp.css",
+    "./script/systems/credits-details.js", "./style/credits-details.css",
+    "./script/systems/credits-wheel.js", "./style/credits-wheel.css",
     "./assets/languages/pt-BR.json", "./assets/languages/en-US.json", "./assets/languages/es-ES.json",
-    "./assets/team/claude-logo.svg", "./assets/team/openai-logo.svg",
+    "./assets/team/claude-logo.svg", "./assets/team/openai-logo.svg", "./assets/team/lucas.png",
+    "./assets/team/lettering-credits-landscape.png", "./assets/team/lettering-credits-portrait.png",
+    "./assets/fonts/Square.ttf",
     "./assets/icons/lettering-192.png", "./assets/icons/lettering-512.png"
 ];
 

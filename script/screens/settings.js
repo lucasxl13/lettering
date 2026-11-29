@@ -18,32 +18,38 @@ export function openSettings() {
     overlay.className = "settings-overlay";
     overlay.innerHTML = `
         <section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-            <h2 id="settings-title">${t("color_palette")}</h2>
-            <p>${t("choose_game_appearance")}</p>
+            <header class="settings-header">
+                <h2 id="settings-title">${t("color_palette")}</h2>
+                <p>${t("choose_game_appearance")}</p>
+            </header>
 
-            <div class="theme-options">
-                ${THEMES.map(createThemeButton).join("")}
-            </div>
-
-            <div class="volume-settings">
-                ${createVolumeControl("music", t("background_music"))}
-                ${createVolumeControl("effects", t("sound_effects"))}
-            </div>
-
-            <div class="radio-settings">
-                <label for="radio-track">${t("radio_title")}</label>
-                <div class="radio-controls">
-                    <button type="button" class="radio-previous" aria-label="${t("radio_previous")}">&#9664;</button>
-                    <select id="radio-track">${RADIO_TRACKS.map(track => `<option value="${track.id}" ${track.id === getRadioTrack().id ? "selected" : ""}>${track.title}</option>`).join("")}</select>
-                    <button type="button" class="radio-next" aria-label="${t("radio_next")}">&#9654;</button>
+            <div class="settings-content" role="region" aria-label="${t("settings")}" tabindex="0">
+                <div class="theme-options">
+                    ${THEMES.map(createThemeButton).join("")}
                 </div>
-                <small class="radio-status" role="status"></small>
+
+                <div class="volume-settings">
+                    ${createVolumeControl("music", t("background_music"))}
+                    ${createVolumeControl("effects", t("sound_effects"))}
+                </div>
+
+                <div class="radio-settings">
+                    <label for="radio-track">${t("radio_title")}</label>
+                    <div class="radio-controls">
+                        <button type="button" class="radio-previous" aria-label="${t("radio_previous")}">&#9664;</button>
+                        <select id="radio-track">${RADIO_TRACKS.map(track => `<option value="${track.id}" ${track.id === getRadioTrack().id ? "selected" : ""}>${track.title}</option>`).join("")}</select>
+                        <button type="button" class="radio-next" aria-label="${t("radio_next")}">&#9654;</button>
+                    </div>
+                    <small class="radio-status" role="status"></small>
+                </div>
+
+                ${createInstallButton()}
+                ${createFullscreenToggle()}
             </div>
 
-            ${createInstallButton()}
-            ${createFullscreenToggle()}
-
-            <button class="menu_button close-settings">${t("back")}</button>
+            <footer class="settings-footer">
+                <button class="menu_button close-settings">${t("back")}</button>
+            </footer>
         </section>
     `;
 

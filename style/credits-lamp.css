@@ -1,0 +1,86 @@
+.credits-lamp-effects {
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.credits-lamp-mask {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    image-rendering: pixelated;
+    opacity: 0;
+    animation: credits-lamp-mask-cycle 2.6s steps(1, end) infinite;
+}
+
+.credits-lamp-halo {
+    position: absolute;
+    display: block;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(255, 244, 184, .3) 0%, rgba(255, 217, 116, .16) 32%, rgba(255, 204, 95, 0) 72%);
+    mix-blend-mode: screen;
+    opacity: .38;
+    animation: credits-lamp-halo-cycle 2.6s steps(1, end) infinite;
+}
+
+.credits-lamp-effects[hidden],
+.credits-lamp-mask[hidden] { display: none; }
+.is-paused .credits-lamp-effects * { animation-play-state: paused; }
+
+.credits-lamp-sparks {
+    position: absolute;
+    width: 0;
+    height: 0;
+}
+
+.credits-lamp-sparks i {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: clamp(1px, .14vw, 3px);
+    height: clamp(1px, .14vw, 3px);
+    background: #fff3ae;
+    box-shadow: 0 0 3px rgba(255, 194, 76, .7);
+    opacity: 0;
+    animation: credits-lamp-wire-spark 2.6s steps(4, end) infinite;
+    animation-delay: calc(var(--i) * 5ms);
+}
+
+.credits-lamp-sparks i:nth-child(1) { --spark-x: -14px; --spark-y: -8px; }
+.credits-lamp-sparks i:nth-child(2) { --spark-x: 8px; --spark-y: -15px; }
+.credits-lamp-sparks i:nth-child(3) { --spark-x: 17px; --spark-y: -3px; }
+.credits-lamp-sparks i:nth-child(4) { --spark-x: 11px; --spark-y: 11px; }
+.credits-lamp-sparks i:nth-child(5) { --spark-x: -11px; --spark-y: 12px; }
+.credits-lamp-sparks i:nth-child(6) { --spark-x: -4px; --spark-y: -18px; }
+.credits-lamp-sparks i:nth-child(7) { --spark-x: -17px; --spark-y: -12px; }
+.credits-lamp-sparks i:nth-child(8) { --spark-x: 19px; --spark-y: 6px; }
+.credits-lamp-sparks i:nth-child(9) { --spark-x: 3px; --spark-y: 17px; }
+.credits-lamp-sparks i:nth-child(10) { --spark-x: -20px; --spark-y: 3px; }
+
+/* Three local, irregular outages (104/156/130ms), then 1.48s of steady light. */
+@keyframes credits-lamp-mask-cycle {
+    0%, 14%, 38% { opacity: 1; }
+    4%, 20%, 43%, 100% { opacity: 0; }
+}
+
+@keyframes credits-lamp-halo-cycle {
+    0%, 14%, 38% { opacity: 0; }
+    4%, 20%, 43%, 100% { opacity: .38; }
+}
+
+@keyframes credits-lamp-wire-spark {
+    0%, 14%, 38% { opacity: 1; transform: translate(0, 0); }
+    3%, 18%, 41% { opacity: .85; transform: translate(calc(var(--spark-x) * .55), calc(var(--spark-y) * .55)); }
+    4%, 20%, 43% { opacity: 0; transform: translate(var(--spark-x), var(--spark-y)); }
+    4.01%, 13.99%, 20.01%, 37.99%, 43.01%, 100% { opacity: 0; transform: translate(0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .credits-lamp-effects { display: none; }
+}

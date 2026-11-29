@@ -1,0 +1,39 @@
+.credits-overlay .credits-wheel-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.credits-overlay .credits-tire {
+    position: absolute;
+    display: block;
+    transform: translate(-50%, -50%);
+}
+
+.credits-overlay .credits-tire > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.credits-overlay .credits-tire-image { image-rendering: pixelated; }
+
+.credits-overlay .credits-tire-rotor {
+    /* The SVG mask/axle/fork stay fixed outside this rotating inner group. */
+    transform-origin: 50px 50px;
+    animation: credits-whole-tire-spin 2s linear infinite;
+}
+
+.credits-overlay.is-paused .credits-tire-rotor { animation-play-state: paused; }
+
+@keyframes credits-whole-tire-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* Reveal the original complete wheel, without an additional static copy. */
+    .credits-overlay .credits-wheel-layer { display: none; }
+    .credits-overlay .credits-tire-rotor { animation: none; }
+}

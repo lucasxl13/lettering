@@ -1,0 +1,7 @@
+Generated with the built-in image_gen tool from avatars/avatar-04-aviao-ww2.png.
+
+Use case: background-extraction / animation sprite preparation.
+Edit the supplied pixel-art airplane illustration. Keep ONLY the complete green WWII single-engine aircraft AND its smiling female pilot Bianca, wearing the same brown pilot jacket, goggles/headset and long dark hair. Preserve her recognizable face, all plane geometry, cockpit/wings/tail, natural colors, chunky pixel clusters, black pixel outlines and right-facing three-quarter side view.
+Remove the navy background, ALL clouds and ALL ground/shadows. Output a genuinely TRANSPARENT background with clean alpha, including spaces around the pilot and plane.
+IMPORTANT FOR ANIMATION: REMOVE BOTH LONG PROPELLER BLADES and their yellow tips completely. Retain the front engine cowling and short yellow/gold central spinner/hub projecting forward. There must be NO vertical static propeller blade or motion disc in the output; spinning blades will be drawn in code later.
+Frame the ENTIRE pilot and aircraft, no cropped wingtips or tail. Make a tight landscape sprite with only about 3% transparent padding around the silhouette, centered horizontally, no extra text, watermark, scenery, border or other subjects. Do not redesign the character. This sprite will float up/down as a layer in the existing Lettering credits page.

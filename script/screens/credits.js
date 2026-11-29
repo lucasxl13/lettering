@@ -1,189 +1,160 @@
 import { t } from "../systems/language.js";
 import { registerModal } from "../systems/modal.js";
-import { playEffect } from "../systems/audio-player.js";
+import { recolorPosterPixels } from "../systems/poster-theme.js";
+import { aircraftMarkup, mountAircraft } from "../systems/credits-aircraft.js";
+import { lampMarkup, updateLamp, clearLamp } from "../systems/credits-lamp.js";
+import { detailsMarkup, updateDetails, clearDetails } from "../systems/credits-details.js";
+import { wheelMarkup, updateWheel, clearWheel } from "../systems/credits-wheel.js";
+import { composeCreditsPoster, capybaraCutPath } from "../systems/credits-layout.js";
 
-// "word" é o que cai no tabuleiro (máximo de BOARD_COLUMNS letras).
-// "photo": coloque a imagem em assets/team/ e informe o caminho aqui. Sem foto, aparece a silhueta.
 const CAST = [
-    { id: "arua", word: "ARUÃ", name: "Aruã Rorato Penteado", photo: null },
-    { id: "bianca", word: "BIANCA", name: "Bianca Signorette", photo: null },
-    { id: "joao", word: "JOÃO", name: "João Carlos Batistela de Mello", photo: null },
-    { id: "lucas", word: "LUCAS", name: "Lucas Hatz Cardoso", photo: null },
-    { id: "pedro", word: "PEDRO", name: "Pedro Henrique Oliveira Bigai", photo: null },
-    { id: "claude", word: "CLAUDE", name: "Claude", ai: "Anthropic", photo: "assets/team/claude-logo.svg" },
-    { id: "codex", word: "CODEX", name: "Codex", ai: "OpenAI", photo: "assets/team/openai-logo.svg" }
+    { id: "pedro", name: "Pedro Bigai" },
+    { id: "arua", name: "Aruã Rorato" },
+    { id: "bianca", name: "Bianca Signorete" },
+    { id: "joao", name: "João Carlos Batistela" },
+    { id: "lucas", name: "Lucas Hatz" }
 ];
 
-const BOARD_COLUMNS = 7;
-// Mesmos tempos da animação credits-fall em style/credits.css.
-const DROP_STEP = 170;
-const DROP_TIME = 420;
-const HOLD_TIME = 3200;
+const particles = count => Array.from({ length: count }, (_, index) => `<i style="--i:${index}"></i>`).join("");
 
-// Mesmas fontes registradas em assets/audio/LICENSES.md.
-const AUDIO_CREDITS = [
-    { work: "Empacotatron", author: "Fupi", url: "https://opengameart.org/content/empacotatron", kind: "credits_music" },
-    { work: "Interface Sounds", author: "Kenney", url: "https://kenney.nl/assets/interface-sounds", kind: "credits_sfx" }
-];
+function followPosterTheme(overlay, signal) {
+    const image = overlay.querySelector(".credits-poster-image");
+    const canvas = overlay.querySelector(".credits-poster-canvas");
+    const context = canvas.getContext("2d", { willReadFrequently: true });
 
-const tiles = word => Array.from(word)
-    .map((letter, index) => `<span class="credits-tile" style="--i:${index}">${letter}</span>`).join("");
+    let source;
+    let output;
+    let lastColor;
+    let frame;
 
-const rain = () => Array.from("LETTERINGWORDS", (letter, index) => `
-    <span style="--x:${(index * 37) % 100}%; --delay:-${(index * 1.7) % 11}s; --time:${9 + (index % 5) * 2}s">${letter}</span>
-`).join("");
+    const draw = () => {
+        frame = undefined;
+        if (signal.aborted || !source || !context) return;
+        const color = getComputedStyle(document.documentElement)
+            .getPropertyValue("--primary-color").trim() || "#ff2020";
+        if (color === lastColor) return;
 
-// Silhueta pixelada para quem ainda não mandou foto.
-const SILHOUETTE = `
-    <svg viewBox="0 0 16 16" shape-rendering="crispEdges" fill="currentColor">
-        <path d="M6 3h4v1h1v4h-1v1H6V8H5V4h1zM4 11h8v1h1v1h1v3H2v-3h1v-1h1z"/>
-    </svg>`;
+        recolorPosterPixels(source.data, color, output.data);
+        context.putImageData(output, 0, 0);
+        canvas.hidden = false;
+        lastColor = color;
+    };
 
-// A cor e o acabamento de cada moldura ficam em style/credits.css (.frame-<id>).
-const portrait = member => `
-    <span class="credits-frame frame-${member.id}" aria-hidden="true">
-        <span class="credits-photo">
-            ${member.photo ? `<img src="${member.photo}" alt="">` : SILHOUETTE}
-        </span>
-    </span>`;
+    const load = () => {
+        if (signal.aborted || !image.complete || !image.naturalWidth) return;
+        // A picture can load again after a viewport change. Always capture the
+        // newly selected source instead of reusing pixels from the old layout.
+        source = undefined;
+        output = undefined;
+        lastColor = undefined;
+        canvas.hidden = true;
+        overlay.classList.add("is-poster-ready");
+        if (!context) return; // Keep the original artwork when canvas is unavailable.
+
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        try {
+            context.drawImage(image, 0, 0);
+            const original = context.getImageData(0, 0, canvas.width, canvas.height);
+            updateLamp(overlay, original);
+            updateDetails(overlay, original);
+            updateWheel(overlay, original);
+            source = composeCreditsPoster(context, original);
+            output = context.createImageData(canvas.width, canvas.height);
+            draw();
+        } catch {
+            // An unreadable image still works as the original poster.
+            source = undefined;
+            output = undefined;
+            canvas.hidden = true;
+        }
+    };
+
+    const themeObserver = new MutationObserver(() => {
+        if (frame === undefined) frame = requestAnimationFrame(draw);
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    image.addEventListener("load", load, { signal });
+    if (image.complete) load();
+
+    signal.addEventListener("abort", () => {
+        themeObserver.disconnect();
+        if (frame !== undefined) cancelAnimationFrame(frame);
+        source = undefined;
+        output = undefined;
+        clearLamp(overlay);
+        clearDetails(overlay);
+        clearWheel(overlay);
+    }, { once: true });
+}
 
 export function openCredits() {
     if (document.querySelector(".credits-overlay")) return;
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const previousFocus = document.activeElement;
     const overlay = document.createElement("div");
     overlay.className = "credits-overlay";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-label", t("credits"));
     overlay.innerHTML = `
-        <div class="credits-rain" aria-hidden="true">${rain()}</div>
-        <section class="credits-panel" role="dialog" aria-modal="true" aria-labelledby="credits-title">
-            <h2 id="credits-title" class="credits-title" aria-label="${t("credits")}">
-                <span aria-hidden="true">${tiles(t("credits").toUpperCase())}</span>
-            </h2>
-            <div class="credits-body"></div>
-            <div class="credits-actions">
-                <button type="button" class="credits-button credits-close">${t("back")}</button>
-                <button type="button" class="credits-button credits-skip"></button>
-                <button type="button" class="credits-button is-primary credits-next">${t("credits_next")}</button>
+        <figure class="credits-poster">
+            <picture class="credits-poster-picture">
+                <source media="(max-aspect-ratio: 1/1)" srcset="assets/team/lettering-credits-portrait.png">
+                <img class="credits-poster-image" src="assets/team/lettering-credits-landscape.png"
+                     width="1672" height="941" alt="${t("credits_poster_alt")}">
+            </picture>
+            <canvas class="credits-poster-canvas" hidden aria-hidden="true"></canvas>
+            <svg class="credits-cap-frame credits-cap-frame-landscape" viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <path d="M0 365H1672M0 533H1672M598 533L431 941M1080 533L929 941${capybaraCutPath("landscape")}"/>
+            </svg>
+            <svg class="credits-cap-frame credits-cap-frame-portrait" viewBox="0 0 941 1672" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                <path d="M0 938H941M0 1066H941${capybaraCutPath("portrait")}"/>
+            </svg>
+            ${aircraftMarkup()}
+            <div class="credits-effects" aria-hidden="true">
+                <span class="credits-logo-glow"></span>
+                ${lampMarkup()}
+                ${detailsMarkup()}
+                ${wheelMarkup()}
+                <span class="credits-candle-glow credits-candle-left">${particles(3)}</span>
+                <span class="credits-candle-glow credits-candle-right">${particles(3)}</span>
+                <span class="credits-smoke credits-smoke-fiesta">${particles(10)}</span>
+                <span class="credits-spark-emitter credits-sparks-bike">${particles(56)}</span>
+                <span class="credits-spark-emitter credits-sparks-robots">${particles(18)}</span>
             </div>
-        </section>
+            <figcaption class="credits-poster-caption">
+                <ol class="credits-names" aria-label="${t("credits_development")}">
+                    ${CAST.map((member, index) => `
+                        <li class="credits-name credits-name-${member.id}" style="--i:${index}"><span>${member.id === "joao" ? 'João Carlos<br class="credits-name-mobile-break"> Batistela' : member.name}</span></li>
+                    `).join("")}
+                </ol>
+                <div class="credits-friends" style="--i:5">
+                    <span class="credits-friends-title">${t("credits_friends")}</span>
+                    <span class="credits-friends-names">Claude · ChatGPT</span>
+                </div>
+            </figcaption>
+        </figure>
+        <button type="button" class="credits-close" aria-label="${t("back")}"><span aria-hidden="true">←</span></button>
     `;
     document.body.appendChild(overlay);
 
     const modal = registerModal(overlay, "credits");
-    const body = overlay.querySelector(".credits-body");
-    const skip = overlay.querySelector(".credits-skip");
-    const next = overlay.querySelector(".credits-next");
-    let timers = [];
-    let current = 0;
-    let finished = false;
+    const close = overlay.querySelector(".credits-close");
+    close.addEventListener("click", modal.close, { signal: modal.signal });
+    const syncAnimationState = () => overlay.classList.toggle("is-paused", document.hidden);
+    document.addEventListener("visibilitychange", syncAnimationState, { signal: modal.signal });
+    syncAnimationState();
+    modal.signal.addEventListener("abort", () => {
+        if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+    }, { once: true });
+    overlay.addEventListener("keydown", event => {
+        if (event.key !== "Tab") return;
+        event.preventDefault();
+        close.focus({ preventScroll: true });
+    }, { signal: modal.signal });
 
-    const clearTimers = () => {
-        timers.forEach(clearTimeout);
-        timers = [];
-    };
-    const later = (fn, ms) => timers.push(setTimeout(fn, ms));
-    modal.signal.addEventListener("abort", clearTimers);
-
-    const showMember = index => {
-        clearTimers();
-        current = index;
-        finished = false;
-        const member = CAST[index];
-        const letters = Array.from(member.word);
-        const firstColumn = Math.floor((BOARD_COLUMNS - letters.length) / 2) + 1;
-
-        body.innerHTML = `
-            <ol class="credits-progress" aria-hidden="true">
-                ${CAST.map((_, step) => `<li class="${step < index ? "is-done" : step === index ? "is-current" : ""}"></li>`).join("")}
-            </ol>
-            <div class="credits-stage">
-                <div class="credits-board${member.ai ? " is-ai" : ""}" aria-hidden="true"
-                     style="--columns:${BOARD_COLUMNS}">
-                    ${letters.map((letter, position) => `
-                        <span class="credits-tile is-falling" style="grid-column:${firstColumn + position}; --i:${position}">${letter}</span>
-                    `).join("")}
-                    <strong class="credits-found">${t("credits_word_found")} +${letters.length * 100}</strong>
-                </div>
-                <div class="credits-card" aria-live="polite">
-                    ${portrait(member)}
-                    ${member.ai ? `<span class="credits-badge">${t("credits_ai_guest")} · ${member.ai}</span>` : ""}
-                    <h3>${member.name}</h3>
-                    <p>${t(`credits_line_${member.id}`)}</p>
-                </div>
-            </div>
-        `;
-        skip.textContent = t("credits_skip");
-        next.hidden = false;
-
-        const board = body.querySelector(".credits-board");
-        const card = body.querySelector(".credits-card");
-        const reveal = () => {
-            board.classList.add("is-found");
-            card.classList.add("is-visible");
-        };
-
-        // Sem animação, a pessoa avança no próprio ritmo.
-        if (reducedMotion) {
-            reveal();
-            return;
-        }
-
-        const landed = (letters.length - 1) * DROP_STEP + DROP_TIME;
-        letters.forEach((_, position) => later(() => playEffect("drop", .35), position * DROP_STEP + DROP_TIME * .7));
-        later(() => {
-            reveal();
-            playEffect("word", .5);
-        }, landed + 120);
-        later(advance, landed + HOLD_TIME);
-    };
-
-    const showFinale = () => {
-        clearTimers();
-        finished = true;
-        body.innerHTML = `
-            <p class="credits-intro">${t("credits_description")}</p>
-            <h3 class="credits-heading">${t("credits_development")}</h3>
-            <ul class="credits-roster">
-                ${CAST.map((member, index) => `
-                    <li style="--i:${index}">
-                        ${portrait(member)}
-                        <span>${member.name}${member.ai ? ` <small>${t("credits_ai_guest")}</small>` : ""}</span>
-                    </li>
-                `).join("")}
-            </ul>
-            <h3 class="credits-heading">${t("credits_audio")}</h3>
-            <ul class="credits-audio">
-                ${AUDIO_CREDITS.map(item => `
-                    <li>
-                        <a href="${item.url}" target="_blank" rel="noopener noreferrer">${item.work}</a>
-                        — ${item.author} <small>(${t(item.kind)}, CC0)</small>
-                    </li>
-                `).join("")}
-                <li>${t("credits_original_audio")}</li>
-            </ul>
-            <p class="credits-thanks">${t("credits_thanks")}</p>
-        `;
-        skip.textContent = t("credits_replay");
-        next.hidden = true;
-        overlay.querySelector(".credits-close").focus({ preventScroll: true });
-        playEffect("victory", .45);
-    };
-
-    function advance() {
-        if (current < CAST.length - 1) showMember(current + 1);
-        else showFinale();
-    }
-
-    overlay.querySelector(".credits-close").addEventListener("click", modal.close);
-    next.addEventListener("click", advance);
-    skip.addEventListener("click", () => {
-        if (finished) showMember(0);
-        else showFinale();
-    });
-    body.addEventListener("click", event => {
-        if (!finished && event.target.closest(".credits-board")) advance();
-    });
-
-    showMember(0);
-    next.focus({ preventScroll: true });
+    followPosterTheme(overlay, modal.signal);
+    mountAircraft(overlay, modal.signal);
+    close.focus({ preventScroll: true });
 }
