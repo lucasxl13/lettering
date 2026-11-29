@@ -236,6 +236,7 @@ export function loadModes(onBack) {
         openModeSelector(selectedMode.id, Boolean(session), mode => {
             selectedMode = mode;
             selectedTheme = null;
+            sessionStorage.setItem(SELECTED_MODE_KEY, mode.id);
             localStorage.setItem(SELECTED_MODE_KEY, mode.id);
             playButton.innerHTML = createPlayLabel(mode);
             themeButton.classList.toggle("hidden", mode.id !== "learning");
@@ -562,8 +563,10 @@ function createThemeLabel(theme) {
 }
 
 function getSelectedMode() {
-    const selectedModeId = localStorage.getItem(SELECTED_MODE_KEY);
-    return MODES.find(mode => mode.id === selectedModeId) ?? MODES[0];
+    const selectedModeId = sessionStorage.getItem(SELECTED_MODE_KEY) ?? localStorage.getItem(SELECTED_MODE_KEY);
+    const mode = MODES.find(mode => mode.id === selectedModeId) ?? MODES[0];
+    sessionStorage.setItem(SELECTED_MODE_KEY, mode.id);
+    return mode;
 }
 
 function getSelectedFlashcardDeckId(decks) {

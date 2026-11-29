@@ -3,6 +3,7 @@
 import * as language from "./systems/language.js";
 import { loadTheme } from "./systems/theme.js";
 import { loadMenu } from "./screens/menu.js";
+import { openLoginModal } from "./screens/access.js";
 import { checkSession, getSession } from "./systems/auth.js";
 import { getRoute } from "./systems/router.js";
 import { loadModes } from "./screens/modes.js";
@@ -37,6 +38,17 @@ async function openSavedScreen() {
 
     try {
         switch (route?.name) {
+            case "reset-password": {
+                const { loadPasswordReset } = await import("./screens/password-reset.js");
+                loadPasswordReset(params.token ?? "", {
+                    onBack: loadMenu,
+                    onLogin: () => {
+                        loadMenu();
+                        openLoginModal(loadMenu);
+                    }
+                });
+                return;
+            }
             case "modes":
                 loadModes(loadMenu);
                 return;

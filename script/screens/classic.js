@@ -117,41 +117,38 @@ export async function loadClassic(onBack, options = {}) {
 
     app.innerHTML = `
         <main class="classic-screen">
-            <button class="screen-tour-button" id="game-tour-button" type="button">${t("help")}</button>
             <div class="classic-layout">
                 <section class="board-area">
                     <header class="board-header">
-                        <div class="board-stat">
-                            <span>${t("score")}</span>
-                            <strong id="score">${score}</strong>
+                        <div class="board-stats">
+                            <div class="board-stat">
+                                <span>${t("score")}</span>
+                                <strong id="score">${score}</strong>
+                            </div>
+
+                            <div class="board-stat combo-stat" aria-label="${t("combo")}">
+                                <span>${t("combo")}</span>
+                                <strong id="combo-multiplier">${formatCombo(gameplayState.comboMultiplier)}</strong>
+                                <span class="combo-time-bar" aria-hidden="true">
+                                    <i id="combo-time-fill"></i>
+                                </span>
+                            </div>
+
+                            <div class="board-lives" aria-label="${t("lives")}">
+                                <span>${t("lives")}:</span>
+                                <strong id="lives-count">${lives}</strong>
+                            </div>
+
+                            <div class="board-stat board-time">
+                                <span>${t("elapsed_time")}</span>
+                                <strong id="elapsed-time">${formatTime(elapsedSeconds)}</strong>
+                            </div>
                         </div>
 
-                        <div class="board-stat combo-stat" aria-label="${t("combo")}">
-                            <span>${t("combo")}</span>
-                            <strong id="combo-multiplier">${formatCombo(gameplayState.comboMultiplier)}</strong>
-                            <span class="combo-time-bar" aria-hidden="true">
-                                <i id="combo-time-fill"></i>
-                            </span>
+                        <div class="board-actions">
+                            <button class="board-action" id="game-tour-button" type="button" aria-label="${t("help")}" title="${t("help")}">?</button>
+                            <button class="board-action" id="pause-game" type="button" aria-label="${t("pause_game")}">II</button>
                         </div>
-
-                        <div class="board-lives" aria-label="${t("lives")}">
-                            <span>${t("lives")}:</span>
-                            <strong id="lives-count">${lives}</strong>
-                        </div>
-
-                        <div class="board-stat board-time">
-                            <span>${t("elapsed_time")}</span>
-                            <strong id="elapsed-time">${formatTime(elapsedSeconds)}</strong>
-                        </div>
-
-                        <button
-                            class="pause-trigger"
-                            id="pause-game"
-                            type="button"
-                            aria-label="${t("pause_game")}"
-                        >
-                            II
-                        </button>
                     </header>
 
                     <div class="power-toolbar" id="power-toolbar" aria-label="${t("power_ups")}">
@@ -199,6 +196,7 @@ export async function loadClassic(onBack, options = {}) {
     `;
 
     const screen = document.querySelector(".classic-screen");
+    const pauseButton = document.getElementById("pause-game");
     const timeDisplay = document.getElementById("elapsed-time");
     const livesDisplay = document.getElementById("lives-count");
     const scoreDisplay = document.getElementById("score");
@@ -711,20 +709,9 @@ export async function loadClassic(onBack, options = {}) {
         const key = event.key.toLowerCase();
 
         if (event.key === "Escape") {
-            if (document.querySelector(".match-error-overlay")) {
-                event.preventDefault();
-                return;
-            }
-
-            const pauseOverlay = document.querySelector(".pause-overlay");
-
-            if (pauseOverlay) {
-                closePauseMenu(pauseOverlay);
-            } else {
-                openPauseMenu();
-            }
-
+            if (document.querySelector(".pause-overlay, .game-over-overlay, .tour-guide")) return;
             event.preventDefault();
+            void openPauseMenu();
             return;
         }
 
@@ -1022,66 +1009,76 @@ export async function loadClassic(onBack, options = {}) {
     }
 
     async function openPauseMenu() {
-        if (requestPending || document.querySelector(".pause-overlay")) return;
+        if (gameEnded || requestPending || document.querySelector(".pause-overlay, .tour-guide")) return;
+        const wasPaused = paused;
         paused = true;
 
         if (authenticated) {
+            requestPending = true;
             try {
                 const snapshot = await postPauseMatch(matchId);
                 elapsedSeconds = Math.floor(snapshot.match.player.gameTimeMs / 1000);
                 timeDisplay.textContent = formatTime(elapsedSeconds);
             } catch (error) {
-                paused = false;
+                paused = wasPaused;
                 window.alert(getGameRequestError(error));
                 return;
+            } finally {
+                requestPending = false;
             }
         }
 
-        const overlay = document.createElement("div");
-        overlay.className = "pause-overlay";
+        const overlay = document.createElement("dialog");
+        overlay.className = "pause-overlay pause-menu";
+        overlay.setAttribute("aria-labelledby", "pause-title");
         overlay.innerHTML = `
-            <section class="pause-menu" role="dialog" aria-modal="true" aria-labelledby="pause-title">
-                <h2 id="pause-title">${t("paused")}</h2>
-                <button class="pause-button" id="resume-game">${t("continue_game")}</button>
-                <button class="pause-button" id="restart-game">${t("restart")}</button>
-                <button class="pause-button" id="leave-game">${t("leave_game")}</button>
-            </section>
+            <h2 id="pause-title">${t("paused")}</h2>
+            <button class="pause-button" id="resume-game" type="button" autofocus>${t("continue_game")}</button>
+            <button class="pause-button" id="restart-game" type="button">${t("restart")}</button>
+            <button class="pause-button" id="leave-game" type="button">${t("leave_game")}</button>
         `;
 
         document.body.appendChild(overlay);
-
-        overlay.querySelector("#resume-game").addEventListener("click", async () => {
-            await closePauseMenu(overlay);
+        overlay.querySelector("#resume-game").addEventListener("click", resume);
+        overlay.querySelector("#restart-game").addEventListener("click", () => leave(true));
+        overlay.querySelector("#leave-game").addEventListener("click", () => leave(false));
+        overlay.addEventListener("cancel", event => {
+            event.preventDefault();
+            void resume();
         });
+        overlay.showModal();
 
-        overlay.querySelector("#restart-game").addEventListener("click", async () => {
-            stopGame();
-            if (authenticated) await safelyLeaveMatch(matchId);
-            overlay.remove();
-            loadClassic(onBack, options);
-        });
-
-        overlay.querySelector("#leave-game").addEventListener("click", async () => {
-            stopGame();
-            if (authenticated) await safelyLeaveMatch(matchId);
-            overlay.remove();
-            onBack?.();
-        });
-    }
-
-    async function closePauseMenu(overlay) {
-        if (authenticated) {
-            try {
-                const snapshot = await postResumeMatch(matchId);
-                elapsedSeconds = Math.floor(snapshot.match.player.gameTimeMs / 1000);
-                timeDisplay.textContent = formatTime(elapsedSeconds);
-            } catch (error) {
-                window.alert(getGameRequestError(error));
-                return;
+        async function resume() {
+            if (requestPending || !overlay.open) return;
+            if (authenticated) {
+                requestPending = true;
+                try {
+                    const snapshot = await postResumeMatch(matchId);
+                    elapsedSeconds = Math.floor(snapshot.match.player.gameTimeMs / 1000);
+                    timeDisplay.textContent = formatTime(elapsedSeconds);
+                } catch (error) {
+                    window.alert(getGameRequestError(error));
+                    return;
+                } finally {
+                    requestPending = false;
+                }
             }
+            overlay.close();
+            overlay.remove();
+            paused = false;
+            if (!screen.contains(document.activeElement)) pauseButton.focus();
         }
-        overlay.remove();
-        paused = false;
+
+        async function leave(restart) {
+            if (requestPending || !overlay.open) return;
+            requestPending = true;
+            stopGame();
+            if (authenticated) await safelyLeaveMatch(matchId);
+            overlay.close();
+            overlay.remove();
+            if (restart) loadClassic(onBack, options);
+            else onBack?.();
+        }
     }
 
     function showGameOver(progressionAward = null) {
@@ -1152,7 +1149,7 @@ export async function loadClassic(onBack, options = {}) {
     }
 
     document.addEventListener("keydown", handleKeyboard);
-    document.getElementById("pause-game").addEventListener("click", openPauseMenu);
+    pauseButton.addEventListener("click", openPauseMenu);
     if (!authenticated) window.addEventListener("pagehide", saveGuestState);
     let pausedBeforeTour = paused;
     const gameTourOptions = {

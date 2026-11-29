@@ -100,6 +100,24 @@ export async function checkAvailability(field, value) {
     });
 }
 
+export function requestPasswordReset(email, language) {
+    return requestAuth("/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, language }),
+        signal: AbortSignal.timeout(12_000)
+    });
+}
+
+export function resetPassword(token, password) {
+    return requestAuth("/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, password }),
+        signal: AbortSignal.timeout(12_000)
+    });
+}
+
 export async function logout() {
     clearSession();
 }

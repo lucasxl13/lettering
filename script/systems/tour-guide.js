@@ -76,7 +76,7 @@ export function maybeStartTour({ scope = "menu", delay = 700, onOpen, onClose } 
 
 export function startTour(scope = "menu", { onOpen, onClose } = {}) {
     const session = getSession();
-    const owner = getTourOwner(session, scope);
+    const owner = getTourOwner(session, scope) ?? (scope === "menu" ? "guest" : null);
     if (!owner || !TOUR_SCREENS[scope]) return false;
 
     if (pendingStartTimer) {
@@ -86,7 +86,7 @@ export function startTour(scope = "menu", { onOpen, onClose } = {}) {
     }
     activeTour?.close(false);
 
-    const steps = createSteps(scope);
+    const steps = createSteps(scope, Boolean(session?.user?.id));
     const previousFocus = document.activeElement;
     const lifecycle = new AbortController();
     const overlay = document.createElement("div");
@@ -310,7 +310,7 @@ function resolveTarget(selectors) {
     return null;
 }
 
-function createSteps(scope) {
+function createSteps(scope, hasProfile) {
     if (scope === "modes") return createModesSteps();
     if (scope === "game") return createGameSteps();
     if (scope === "versus") return createVersusSteps();
@@ -323,13 +323,13 @@ function createSteps(scope) {
             title: t("tour_welcome_title"),
             body: t("tour_welcome_body")
         },
-        {
+        ...(hasProfile ? [{
             selector: ".account-card",
             visual: "xp",
             kicker: t("tour_profile_kicker"),
             title: t("tour_profile_title"),
             body: t("tour_profile_body")
-        },
+        }] : []),
         {
             selector: "#play-button",
             visual: "modes",

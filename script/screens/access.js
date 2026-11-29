@@ -1,5 +1,6 @@
-import { t } from "../systems/language.js";
-import { AuthRequestError, checkAvailability, login, register } from "../systems/auth.js";
+import { getLanguage, t } from "../systems/language.js";
+import { AuthRequestError, checkAvailability, login, register, requestPasswordReset } from "../systems/auth.js";
+import { setButtonLoading } from "../systems/loading.js";
 import { registerModal } from "../systems/modal.js";
 
 export function openLoginModal(onLoginSuccess) {
@@ -44,6 +45,15 @@ export function openLoginModal(onLoginSuccess) {
             <button class="forgot-password-button" id="forgot-password-button" type="button">
                 ${t("forgot_password")}
             </button>
+            <form class="login-form hidden" id="password-recovery-form">
+                <label>
+                    <input type="email" id="password-recovery-email" autocomplete="email" required
+                        maxlength="255" placeholder="${t("email")}" aria-label="${t("email")}">
+                </label>
+                <button class="menu_button" type="submit">${t("password_recovery_send")}</button>
+                <small class="field-feedback password-recovery-feedback" role="status"></small>
+                <button class="forgot-password-button" id="back-to-login" type="button">${t("back")}</button>
+            </form>
         </section>
     `;
 
@@ -57,9 +67,15 @@ export function openLoginModal(onLoginSuccess) {
     const title = overlay.querySelector("#login-title");
     const introduction = overlay.querySelector(".login-card > p");
     const submitButton = loginForm.querySelector('[type="submit"]');
+    const accessSwitch = overlay.querySelector(".access-switch");
     const modeToggle = overlay.querySelector("#access-mode-toggle");
     const modePrompt = overlay.querySelector("#access-mode-prompt");
     const forgotPasswordButton = overlay.querySelector("#forgot-password-button");
+    const recoveryForm = overlay.querySelector("#password-recovery-form");
+    const recoveryEmail = overlay.querySelector("#password-recovery-email");
+    const recoverySubmit = recoveryForm.querySelector('[type="submit"]');
+    const recoveryStatus = recoveryForm.querySelector('[role="status"]');
+    const backToLogin = overlay.querySelector("#back-to-login");
     const usernameAvailability = overlay.querySelector("#username-availability");
     const emailAvailability = overlay.querySelector("#email-availability");
     const passwordStatus = overlay.querySelector("#password-status");
@@ -98,9 +114,53 @@ export function openLoginModal(onLoginSuccess) {
     });
 
     forgotPasswordButton.addEventListener("click", () => {
-        setFieldError(passwordInput, passwordStatus, t("password_recovery_unavailable_short"));
-        passwordInput.focus();
+        if (submitButton.disabled) return;
+        recoveryStatus.textContent = "";
+        recoveryEmail.value = emailInput.value;
+        toggleRecovery(true);
     });
+
+    backToLogin.addEventListener("click", () => {
+        emailInput.value = recoveryEmail.value;
+        toggleRecovery(false);
+    });
+
+    recoveryForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        if (recoverySubmit.disabled) return;
+        recoveryStatus.textContent = "";
+        backToLogin.disabled = true;
+        setButtonLoading(recoverySubmit, true);
+        try {
+            await requestPasswordReset(recoveryEmail.value.trim(), getLanguage());
+            recoveryStatus.textContent = t("password_recovery_requested");
+        } catch (error) {
+            const keys = {
+                PASSWORD_RECOVERY_UNAVAILABLE: "password_recovery_unavailable",
+                ROUTE_NOT_FOUND: "password_recovery_unavailable",
+                RATE_LIMIT_EXCEEDED: "password_recovery_rate_limit"
+            };
+            recoveryStatus.textContent = t(keys[error.code] ?? "password_recovery_error");
+        } finally {
+            setButtonLoading(recoverySubmit, false);
+            backToLogin.disabled = false;
+        }
+    });
+
+    function toggleRecovery(show) {
+        title.textContent = t(show ? "forgot_password" : "login");
+        introduction.textContent = t(show ? "password_recovery_intro" : "login_introduction");
+        loginForm.classList.toggle("hidden", show);
+        accessSwitch.classList.toggle("hidden", show);
+        forgotPasswordButton.classList.toggle("hidden", show);
+        recoveryForm.classList.toggle("hidden", !show);
+        if (show) {
+            passwordInput.value = "";
+            recoveryEmail.focus();
+        } else {
+            emailInput.focus();
+        }
+    }
 
     usernameInput.addEventListener("blur", () => {
         if (isRegisterMode) validateAvailabilityNow("username", usernameInput, usernameAvailability);

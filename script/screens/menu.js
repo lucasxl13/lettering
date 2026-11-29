@@ -59,14 +59,7 @@ export function loadMenu() {
     });
     document.getElementById("settings-button").addEventListener("click", openSettings);
     document.getElementById("credits-button").addEventListener("click", openCredits);
-    document.getElementById("help-button").addEventListener("click", () => {
-        if (session) {
-            startTour();
-            return;
-        }
-
-        openLoginModal(loadMenu);
-    });
+    document.getElementById("help-button").addEventListener("click", () => startTour());
 
     if (session) {
         document.getElementById("logout-button").addEventListener("click", async () => {
@@ -162,12 +155,16 @@ function createLanguageButton(language) {
     const isActive = getLanguage() === language.code;
 
     return `
-        <img
-            class="flag ${isActive ? "active" : ""}"
-            src="assets/sprites/flags/${language.flag}.svg"
+        <button
+            class="language-button"
+            type="button"
             data-language="${language.code}"
-            alt="${language.label}"
+            lang="${language.code}"
+            aria-label="${language.label}"
+            aria-pressed="${isActive}"
         >
+            <img src="assets/sprites/flags/${language.flag}.svg" alt="">
+        </button>
     `;
 }
 
@@ -193,10 +190,11 @@ function setupTitleAnimation(onComplete) {
 }
 
 function setupLanguageButtons() {
-    document.querySelectorAll(".languages img").forEach(flag => {
-        flag.addEventListener("click", async () => {
-            await loadLanguage(flag.dataset.language);
+    document.querySelectorAll(".language-button").forEach(button => {
+        button.addEventListener("click", async () => {
+            await loadLanguage(button.dataset.language);
             loadMenu();
+            document.querySelector('.language-button[aria-pressed="true"]')?.focus();
         });
     });
 }

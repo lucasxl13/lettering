@@ -183,6 +183,15 @@
 .access-mode-toggle:hover,
 .forgot-password-button:hover { color: var(--primary-color); }
 
+.password-recovery-feedback {
+    min-height: 0;
+    text-align: center;
+}
+
+.password-recovery-feedback:not(:empty) {
+    margin-top: 6px;
+}
+
 .hidden { display: none !important; }
 
 @media (max-width: 520px) {
