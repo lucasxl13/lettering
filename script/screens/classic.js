@@ -5,6 +5,7 @@ import { applyProgressionAward, getSession } from "../systems/auth.js";
 import { ApiRequestError } from "../api/apiClient.js";
 import { playEffect } from "../systems/audio-player.js";
 import { maybeStartTour, startTour } from "../systems/tour-guide.js";
+import { applyHorizontalDrag } from "../systems/touch-drag.js";
 import { createCycleLetterBatch, createWordCycle, registerWordSuccess } from "../systems/word-cycle.js";
 import {
     applyPowerToBoard,
@@ -263,7 +264,7 @@ export async function loadClassic(onBack, options = {}) {
     });
 
     boardElement.addEventListener("pointerdown", event => {
-        if (event.pointerType !== "touch" || gameEnded) return;
+        if (event.pointerType !== "touch" || gameEnded || paused) return;
         if (touchStart) return;
         clearTouchDrop();
         lastTouchInteraction = Date.now();
@@ -273,7 +274,8 @@ export async function loadClassic(onBack, options = {}) {
             pointerId: event.pointerId,
             wordCell: event.target.closest(".word-match"),
             axis: null,
-            horizontalSteps: 0,
+            dragX: event.clientX,
+            columnStride: Math.max(22, boardElement.getBoundingClientRect().width / BOARD_COLUMNS * .9),
             moved: false,
             accelerated: false
         };
@@ -292,26 +294,15 @@ export async function loadClassic(onBack, options = {}) {
         if (event.pointerType !== "touch" || touchStart?.pointerId !== event.pointerId) return;
         const deltaX = event.clientX - touchStart.x;
         const deltaY = event.clientY - touchStart.y;
-        if (Math.hypot(deltaX, deltaY) <= 12) return;
-
         if (!touchStart.moved) {
+            if (Math.hypot(deltaX, deltaY) <= 12) return;
             touchStart.moved = true;
             touchStart.axis = Math.abs(deltaX) >= Math.abs(deltaY) ? "horizontal" : "vertical";
-            window.clearTimeout(touchHoldTimeout);
-            touchHoldTimeout = null;
+            stopTouchAcceleration();
         }
 
         if (touchStart.axis !== "horizontal") return;
-        const cellWidth = boardElement.getBoundingClientRect().width / BOARD_COLUMNS;
-        const desiredSteps = Math.trunc(deltaX / Math.max(22, cellWidth * .9));
-        let remainingSteps = desiredSteps - touchStart.horizontalSteps;
-
-        while (remainingSteps !== 0) {
-            const direction = Math.sign(remainingSteps);
-            if (!moveHorizontally(direction)) break;
-            touchStart.horizontalSteps += direction;
-            remainingSteps -= direction;
-        }
+        applyHorizontalDrag(touchStart, event.clientX, moveHorizontally);
     });
 
     boardElement.addEventListener("pointerup", event => {
@@ -344,11 +335,13 @@ export async function loadClassic(onBack, options = {}) {
         selectNextLetter();
     });
 
-    boardElement.addEventListener("pointercancel", () => {
-        clearTouchDrop();
-        touchAccelerationQueued = false;
+    function cancelTouch(event) {
+        if (touchStart?.pointerId !== event.pointerId) return;
+        stopTouchAcceleration();
         touchStart = null;
-    });
+    }
+    boardElement.addEventListener("pointercancel", cancelTouch);
+    boardElement.addEventListener("lostpointercapture", cancelTouch);
 
     const stopTouchAcceleration = () => {
         clearTouchDrop();
@@ -493,26 +486,31 @@ export async function loadClassic(onBack, options = {}) {
     }
 
     function renderBoard() {
-        boardCells.forEach((cell, index) => {
-            const row = Math.floor(index / BOARD_COLUMNS);
-            const column = index % BOARD_COLUMNS;
-            const lockedLetter = board[row][column];
-            const isFalling = currentBatch.length > 0
-                && row === activeBlock.row
-                && column === activeBlock.column;
+        boardCells.forEach((_, index) => renderBoardCell(index));
+    }
 
-            cell.classList.toggle("locked", Boolean(lockedLetter));
-            cell.classList.toggle("falling", isFalling);
-            cell.classList.toggle("falling-left", isFalling && horizontalMovement < 0);
-            cell.classList.toggle("falling-right", isFalling && horizontalMovement > 0);
-            cell.classList.toggle(
-                "word-match",
-                pendingWord?.cells.includes(index) ?? false
-            );
-            cell.textContent = isFalling
-                ? getOptionLetter(currentBatch[selectedLetterIndex])
-                : lockedLetter ?? "";
-        });
+    function renderBoardCell(index) {
+        const cell = boardCells[index];
+        const row = Math.floor(index / BOARD_COLUMNS);
+        const column = index % BOARD_COLUMNS;
+        const lockedLetter = board[row][column];
+        const isFalling = currentBatch.length > 0
+            && row === activeBlock.row
+            && column === activeBlock.column;
+
+        cell.classList.toggle("locked", Boolean(lockedLetter));
+        cell.classList.toggle("falling", isFalling);
+        cell.classList.toggle("falling-left", isFalling && horizontalMovement < 0);
+        cell.classList.toggle("falling-right", isFalling && horizontalMovement > 0);
+        cell.classList.toggle("word-match", pendingWord?.cells.includes(index) ?? false);
+        cell.textContent = isFalling
+            ? getOptionLetter(currentBatch[selectedLetterIndex])
+            : lockedLetter ?? "";
+    }
+
+    function renderPieceMove(previousRow, previousColumn) {
+        renderBoardCell(previousRow * BOARD_COLUMNS + previousColumn);
+        renderBoardCell(activeBlock.row * BOARD_COLUMNS + activeBlock.column);
     }
 
     function canMove(row, column) {
@@ -523,18 +521,20 @@ export async function loadClassic(onBack, options = {}) {
             && !board[row][column];
     }
 
-    function moveHorizontally(direction) {
-        if (gameEnded || requestPending) return false;
-        const nextColumn = activeBlock.column + direction;
-        if (!canMove(activeBlock.row, nextColumn)) return false;
+    function moveHorizontally(direction, steps = 1, fromTouch = false) {
+        if (gameEnded || paused || requestPending) return 0;
+        const previousColumn = activeBlock.column;
+        for (let step = 0; step < steps && canMove(activeBlock.row, activeBlock.column + direction); step++) {
+            activeBlock.column += direction;
+        }
+        if (activeBlock.column === previousColumn) return 0;
 
-        activeBlock.column = nextColumn;
-        horizontalMovement = direction;
+        horizontalMovement = fromTouch ? 0 : direction;
         playEffect("select", .38);
         vibrate(5);
-        renderBoard();
+        renderPieceMove(activeBlock.row, previousColumn);
         horizontalMovement = 0;
-        return true;
+        return Math.abs(activeBlock.column - previousColumn);
     }
 
     async function dropBlock() {
@@ -543,8 +543,9 @@ export async function loadClassic(onBack, options = {}) {
         const nextRow = activeBlock.row + 1;
 
         if (canMove(nextRow, activeBlock.column)) {
+            const previousRow = activeBlock.row;
             activeBlock.row = nextRow;
-            renderBoard();
+            renderPieceMove(previousRow, activeBlock.column);
             return;
         }
 

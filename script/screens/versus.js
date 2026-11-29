@@ -6,6 +6,7 @@ import { WS_BASE_URL } from "../config.js";
 import { playEffect } from "../systems/audio-player.js";
 import { maybeStartTour, startTour } from "../systems/tour-guide.js";
 import { setButtonLoading } from "../systems/loading.js";
+import { applyHorizontalDrag } from "../systems/touch-drag.js";
 
 const BOARD_ROWS = 10;
 const BOARD_COLUMNS = 9;
@@ -501,6 +502,7 @@ export async function loadVersus(onBack) {
 
         // Setup DOM elements
         const boardElement = document.getElementById("board");
+        const playerCells = boardElement.querySelectorAll(".board-cell");
         const scoreDisplay = document.getElementById("score");
         const livesDisplay = document.getElementById("lives-count");
         const batchContainer = document.getElementById("current-letter-list");
@@ -556,7 +558,8 @@ export async function loadVersus(onBack) {
                 pointerId: event.pointerId,
                 wordCell: event.target.closest(".word-match"),
                 axis: null,
-                horizontalSteps: 0,
+                dragX: event.clientX,
+                columnStride: Math.max(22, boardElement.getBoundingClientRect().width / BOARD_COLUMNS * .9),
                 moved: false,
                 accelerated: false
             };
@@ -574,25 +577,15 @@ export async function loadVersus(onBack) {
             if (event.pointerType !== "touch" || touchStart?.pointerId !== event.pointerId) return;
             const deltaX = event.clientX - touchStart.x;
             const deltaY = event.clientY - touchStart.y;
-            if (Math.hypot(deltaX, deltaY) <= 12) return;
-
             if (!touchStart.moved) {
+                if (Math.hypot(deltaX, deltaY) <= 12) return;
                 touchStart.moved = true;
                 touchStart.axis = Math.abs(deltaX) >= Math.abs(deltaY) ? "horizontal" : "vertical";
-                window.clearTimeout(touchHoldTimeout);
-                touchHoldTimeout = null;
+                clearTouchDrop();
             }
 
             if (touchStart.axis !== "horizontal") return;
-            const cellWidth = boardElement.getBoundingClientRect().width / BOARD_COLUMNS;
-            const desiredSteps = Math.trunc(deltaX / Math.max(22, cellWidth * .9));
-            let remainingSteps = desiredSteps - touchStart.horizontalSteps;
-            while (remainingSteps !== 0) {
-                const direction = Math.sign(remainingSteps);
-                if (!moveHorizontally(direction)) break;
-                touchStart.horizontalSteps += direction;
-                remainingSteps -= direction;
-            }
+            applyHorizontalDrag(touchStart, event.clientX, moveHorizontally);
         });
 
         boardElement.addEventListener("pointerup", event => {
@@ -614,10 +607,13 @@ export async function loadVersus(onBack) {
             selectNextLetter();
         });
 
-        boardElement.addEventListener("pointercancel", () => {
+        function cancelTouch(event) {
+            if (touchStart?.pointerId !== event.pointerId) return;
             clearTouchDrop();
             touchStart = null;
-        });
+        }
+        boardElement.addEventListener("pointercancel", cancelTouch);
+        boardElement.addEventListener("lostpointercapture", cancelTouch);
 
         window.addEventListener("pointerup", stopTouchAcceleration, true);
         window.addEventListener("pointercancel", stopTouchAcceleration, true);
@@ -693,17 +689,20 @@ export async function loadVersus(onBack) {
             syncState();
         }
 
-        function moveHorizontally(dir) {
-            const nextCol = activeBlock.column + dir;
-            if (!canMove(activeBlock.row, nextCol)) return false;
-            activeBlock.column = nextCol;
-            horizontalMovement = dir;
+        function moveHorizontally(direction, steps = 1, fromTouch = false) {
+            if (gameEnded) return 0;
+            const previousColumn = activeBlock.column;
+            for (let step = 0; step < steps && canMove(activeBlock.row, activeBlock.column + direction); step++) {
+                activeBlock.column += direction;
+            }
+            if (activeBlock.column === previousColumn) return 0;
+            horizontalMovement = fromTouch ? 0 : direction;
             playEffect("select", .38);
             vibrate(5);
-            renderPlayerBoard();
+            renderPieceMove(activeBlock.row, previousColumn);
             horizontalMovement = 0;
             syncState();
-            return true;
+            return Math.abs(activeBlock.column - previousColumn);
         }
 
         function canMove(r, c) {
@@ -715,8 +714,9 @@ export async function loadVersus(onBack) {
 
             const nextRow = activeBlock.row + 1;
             if (canMove(nextRow, activeBlock.column)) {
+                const previousRow = activeBlock.row;
                 activeBlock.row = nextRow;
-                renderPlayerBoard();
+                renderPieceMove(previousRow, activeBlock.column);
                 syncState();
                 return;
             }
@@ -806,23 +806,28 @@ export async function loadVersus(onBack) {
         }
 
         function renderPlayerBoard() {
-            const cells = boardElement.querySelectorAll(".board-cell");
-            cells.forEach((cell, index) => {
-                const r = Math.floor(index / BOARD_COLUMNS);
-                const c = index % BOARD_COLUMNS;
-                const isFalling = r === activeBlock.row && c === activeBlock.column;
-                const lockedLetter = board[r][c];
+            playerCells.forEach((_, index) => renderPlayerCell(index));
+        }
 
-                cell.classList.toggle("falling", isFalling);
-                cell.classList.toggle("falling-left", isFalling && horizontalMovement < 0);
-                cell.classList.toggle("falling-right", isFalling && horizontalMovement > 0);
-                cell.classList.toggle("locked", Boolean(lockedLetter) && !isFalling);
-                cell.classList.toggle("word-match", pendingWord?.cells.includes(index) ?? false);
+        function renderPlayerCell(index) {
+            const cell = playerCells[index];
+            const r = Math.floor(index / BOARD_COLUMNS);
+            const c = index % BOARD_COLUMNS;
+            const isFalling = r === activeBlock.row && c === activeBlock.column;
+            const lockedLetter = board[r][c];
 
-                cell.textContent = isFalling
-                    ? currentBatch[selectedLetterIndex]
-                    : (lockedLetter || "");
-            });
+            cell.classList.toggle("falling", isFalling);
+            cell.classList.toggle("falling-left", isFalling && horizontalMovement < 0);
+            cell.classList.toggle("falling-right", isFalling && horizontalMovement > 0);
+            cell.classList.toggle("locked", Boolean(lockedLetter) && !isFalling);
+            cell.classList.toggle("word-match", pendingWord?.cells.includes(index) ?? false);
+
+            cell.textContent = isFalling ? currentBatch[selectedLetterIndex] : (lockedLetter || "");
+        }
+
+        function renderPieceMove(previousRow, previousColumn) {
+            renderPlayerCell(previousRow * BOARD_COLUMNS + previousColumn);
+            renderPlayerCell(activeBlock.row * BOARD_COLUMNS + activeBlock.column);
         }
 
         function renderBatch() {
