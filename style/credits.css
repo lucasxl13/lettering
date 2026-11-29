@@ -1,0 +1,418 @@
+.credits-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    padding: 16px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: radial-gradient(circle at 50% 30%, var(--surface-color), var(--background) 70%);
+}
+
+.credits-rain {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.credits-rain span {
+    position: absolute;
+    top: -40px;
+    left: var(--x);
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--primary-color);
+    border-radius: 6px;
+    opacity: .16;
+    animation: credits-rain var(--time) linear var(--delay) infinite;
+}
+
+.credits-panel {
+    position: relative;
+    width: min(440px, 100%);
+    margin: auto;
+    display: grid;
+    justify-items: center;
+    gap: 16px;
+    text-align: center;
+}
+
+.credits-title span {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+}
+
+.credits-tile {
+    width: 38px;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    font-size: 19px;
+    font-weight: 700;
+    color: var(--text-color);
+    background: color-mix(in srgb, var(--primary-color) 28%, var(--background));
+    border: 2px solid var(--primary-color);
+    border-radius: 7px;
+    box-shadow: 0 0 10px rgba(var(--primary-rgb), .7);
+}
+
+.credits-title .credits-tile {
+    width: min(36px, 8.5vw);
+    animation: credits-drop .5s cubic-bezier(.3, .7, .4, 1.3) calc(var(--i) * 60ms) both;
+}
+
+.credits-body {
+    width: 100%;
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+}
+
+.credits-progress {
+    display: flex;
+    gap: 6px;
+    list-style: none;
+}
+
+.credits-progress li {
+    width: 26px;
+    height: 12px;
+    border: 2px solid var(--primary-color);
+    border-radius: 3px;
+}
+
+.credits-progress .is-done {
+    background: var(--secondary-color);
+}
+
+.credits-progress .is-current {
+    background: var(--primary-color);
+    box-shadow: 0 0 10px var(--primary-color);
+}
+
+.credits-stage {
+    width: 100%;
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+}
+
+.credits-board {
+    --cell: min(44px, 11vw);
+    --rows: 3;
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--columns), var(--cell));
+    grid-template-rows: repeat(var(--rows), var(--cell));
+    overflow: hidden;
+    cursor: pointer;
+    background-color: rgba(0, 0, 0, .4);
+    background-image:
+        linear-gradient(rgba(var(--primary-rgb), .18) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(var(--primary-rgb), .18) 1px, transparent 1px);
+    background-size: var(--cell) var(--cell);
+    border: 2px solid var(--primary-color);
+    border-radius: 10px;
+    box-shadow: 0 0 22px rgba(var(--primary-rgb), .45);
+}
+
+.credits-board .credits-tile {
+    grid-row: var(--rows);
+    width: calc(var(--cell) - 4px);
+    margin: 2px;
+}
+
+.credits-tile.is-falling {
+    animation: credits-fall .42s cubic-bezier(.5, 0, .8, .6) calc(var(--i) * 170ms) both;
+}
+
+.credits-board.is-ai .credits-tile {
+    color: var(--background);
+    background: var(--text-color);
+}
+
+.credits-board.is-found .credits-tile {
+    animation: credits-found .5s ease calc(var(--i) * 50ms) both;
+}
+
+.credits-found {
+    position: absolute;
+    top: 30%;
+    left: 0;
+    right: 0;
+    font-size: 17px;
+    text-transform: uppercase;
+    text-shadow: 0 0 12px var(--primary-color);
+    opacity: 0;
+}
+
+.credits-board.is-found .credits-found {
+    animation: credits-score .6s ease-out forwards;
+}
+
+.credits-card {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 10px;
+    width: calc(7 * min(44px, 11vw) + 4px); /* mesma largura do tabuleiro */
+    min-height: 260px;
+    padding: 14px;
+    background: rgba(0, 0, 0, .4);
+    border: 2px solid var(--primary-color);
+    border-radius: 10px;
+    box-shadow: 0 0 22px rgba(var(--primary-rgb), .45);
+}
+
+/* O painel fica sempre visível; o conteúdo entra quando a palavra é encontrada. */
+.credits-card > * {
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .3s, transform .3s;
+}
+
+.credits-card.is-visible > * {
+    opacity: 1;
+    transform: none;
+}
+
+.credits-card h3 {
+    font-size: 20px;
+}
+
+.credits-card p,
+.credits-intro {
+    color: var(--muted-text-color);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.credits-badge {
+    padding: 2px 10px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    border: 1px solid var(--primary-color);
+    border-radius: 999px;
+}
+
+/* Telas largas: tabuleiro e cartão lado a lado, dois quadrados do mesmo tamanho. */
+@media (min-width: 720px) {
+    .credits-panel:has(.credits-stage) {
+        width: 676px;
+    }
+
+    .credits-stage {
+        grid-template-columns: repeat(2, 326px);
+        align-items: stretch;
+        gap: 24px;
+    }
+
+    .credits-stage .credits-board {
+        --cell: 46px;
+        --rows: 7;
+    }
+
+    .credits-stage .credits-card {
+        width: 100%;
+    }
+
+    .credits-stage .credits-frame {
+        --size: 170px;
+    }
+}
+
+.credits-heading {
+    color: var(--primary-color);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+}
+
+.credits-roster,
+.credits-audio {
+    width: 100%;
+    display: grid;
+    gap: 6px;
+    list-style: none;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.credits-roster {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 14px 8px;
+}
+
+.credits-roster li {
+    grid-column: span 2;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 8px;
+    font-size: 12px;
+    line-height: 1.3;
+    animation: credits-drop .5s cubic-bezier(.3, .7, .4, 1.3) calc(var(--i) * 90ms) both;
+}
+
+/* 7 pessoas: 3 + 2 + 2, com as duas duplas centralizadas. */
+.credits-roster li:nth-child(4),
+.credits-roster li:nth-child(6) {
+    grid-column: 2 / span 2;
+}
+
+.credits-roster .credits-frame {
+    --size: 82px;
+}
+
+.credits-roster small {
+    display: block;
+}
+
+/* Molduras: cada pessoa tem uma cor (--frame) e um acabamento. */
+.credits-frame {
+    --size: 128px;
+    --frame: var(--primary-color);
+    position: relative;
+    display: block;
+    width: var(--size);
+    aspect-ratio: 1;
+    padding: 7px;
+    background: var(--frame);
+    border-radius: 10px;
+    box-shadow: 0 0 18px var(--frame);
+}
+
+/* Quatro "parafusos" em bloco nos cantos. */
+.credits-frame::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    pointer-events: none;
+    background:
+        linear-gradient(var(--frame) 0 0) top left,
+        linear-gradient(var(--frame) 0 0) top right,
+        linear-gradient(var(--frame) 0 0) bottom left,
+        linear-gradient(var(--frame) 0 0) bottom right;
+    background-size: 16px 16px;
+    background-repeat: no-repeat;
+    filter: brightness(1.35);
+}
+
+.credits-photo {
+    display: grid;
+    place-items: end center;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    color: var(--frame);
+    background: #0d0d12;
+    border: 3px solid #0d0d12;
+    border-radius: 5px;
+}
+
+.credits-photo svg,
+.credits-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Logos aparecem inteiros, com respiro; fotos preenchem a moldura. */
+.credits-photo img[src$=".svg"] {
+    padding: 14%;
+    object-fit: contain;
+}
+
+.frame-arua { --frame: #22d3ee; background: repeating-linear-gradient(45deg, var(--frame) 0 8px, #0b6475 8px 16px); }
+.frame-bianca { --frame: #f472b6; background: radial-gradient(#fff 22%, transparent 26%) 0 0 / 11px 11px, var(--frame); }
+.frame-joao { --frame: #35e878; background: repeating-conic-gradient(var(--frame) 0 25%, #086b32 0 50%) 0 0 / 14px 14px; }
+.frame-lucas { --frame: #ff7900; background: linear-gradient(0deg, #ff2020, var(--frame) 50%, #ffdc00); }
+.frame-pedro { --frame: #a855f7; background: repeating-linear-gradient(90deg, var(--frame) 0 6px, #581c87 6px 12px); }
+.frame-claude { --frame: #e08a5f; background: linear-gradient(135deg, #ffd9a0, var(--frame) 45%, #8f4526); }
+.frame-codex { --frame: #5ef2c2; background: repeating-linear-gradient(0deg, var(--frame) 0 3px, #12705a 3px 6px); }
+
+.credits-audio a {
+    color: var(--text-color);
+}
+
+.credits-roster small,
+.credits-audio small {
+    color: var(--muted-text-color);
+}
+
+.credits-thanks {
+    font-size: 15px;
+    animation: credits-pulse 1.8s ease-in-out infinite;
+}
+
+.credits-actions {
+    width: 100%;
+    display: flex;
+    gap: 8px;
+}
+
+.credits-button {
+    flex: 1;
+    min-height: 44px;
+    padding: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    background: color-mix(in srgb, var(--primary-color) 15%, var(--background));
+    border: 2px solid var(--primary-color);
+    border-radius: 10px;
+}
+
+.credits-button:focus-visible {
+    outline: 2px solid var(--text-color);
+    outline-offset: 2px;
+}
+
+.credits-button[hidden] {
+    display: none;
+}
+
+.credits-button:hover,
+.credits-button.is-primary {
+    background: color-mix(in srgb, var(--primary-color) 38%, var(--background));
+    box-shadow: 0 0 14px rgba(var(--primary-rgb), .7);
+}
+
+@keyframes credits-rain {
+    to { transform: translateY(calc(100vh + 80px)) rotate(200deg); }
+}
+
+@keyframes credits-drop {
+    from { opacity: 0; transform: translateY(-60px); }
+}
+
+@keyframes credits-fall {
+    from { transform: translateY(calc(var(--rows) * var(--cell) * -1)); }
+}
+
+@keyframes credits-found {
+    40% { transform: translateY(-12px) scale(1.12); filter: brightness(1.5); }
+}
+
+@keyframes credits-score {
+    from { opacity: 0; transform: translateY(20px) scale(.6); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes credits-slide {
+    from { opacity: 0; transform: translateX(-30px); }
+}
+
+@keyframes credits-pulse {
+    50% { text-shadow: 0 0 14px var(--primary-color); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .credits-rain { display: none; }
+    .credits-overlay * { animation: none !important; transition: none !important; }
+    .credits-board.is-found .credits-found { opacity: 1; }
+}
